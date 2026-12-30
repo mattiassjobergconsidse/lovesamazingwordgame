@@ -3,6 +3,7 @@ import { dayPeriod, homeSummary } from "../../core/home";
 import { hardestWords, lastSessionMistakes } from "../../core/stats";
 import { MIN_WORDS } from "../../core/trainingEligibility";
 import { useActiveSet } from "../../hooks/useActiveSet";
+import { useGameUnlock } from "../../hooks/useGameUnlock";
 import { useLibrary } from "../../hooks/useLibrary";
 import { useMascotSpeech } from "../../hooks/useMascotSpeech";
 import { useSettings } from "../../hooks/useSettings";
@@ -21,6 +22,7 @@ function SetHome({ set }: { readonly set: WordSet }) {
   const { pairs, progress, activity } = useLibrary();
   const { settings } = useSettings();
   const dailyGoal = settings.dailyGoal;
+  const { unlock } = useGameUnlock();
   // Fixed at mount so rendering stays pure; navigating away and back refreshes it.
   const [now] = useState(() => Date.now());
 
@@ -61,13 +63,40 @@ function SetHome({ set }: { readonly set: WordSet }) {
 
   return (
     <>
-      <section aria-labelledby="home-due" className="home-section">
+      <section
+        aria-labelledby="home-due"
+        className="home-section home-today card"
+      >
         <h2 id="home-due">
           <span className="home-emoji" aria-hidden="true">
-            ⏰
+            🎯
           </span>
           {t("home.due.heading")}
         </h2>
+        <div className="home-goal">
+          <span className="home-ring" style={ringStyle} aria-hidden="true">
+            <span className="home-ring-inner">
+              {goalReached ? "🏆" : summary.answeredToday}
+            </span>
+          </span>
+          <div>
+            <p className="home-goal-text">
+              {goalReached
+                ? t("home.goal.reached")
+                : t("home.goal.progress", {
+                    done: summary.answeredToday,
+                    goal: dailyGoal,
+                  })}
+            </p>
+            <p>
+              <span className="home-emoji" aria-hidden="true">
+                🔥
+              </span>
+              {t("stats.streak")}:{" "}
+              <strong>{tp("stats.streak.value", stats.streak)}</strong>
+            </p>
+          </div>
+        </div>
         {readyToPractise ? (
           <>
             {stats.due > 0 && <p>{tp("home.due.some", stats.due)}</p>}
@@ -76,13 +105,22 @@ function SetHome({ set }: { readonly set: WordSet }) {
         ) : (
           <p>{t("home.due.none")}</p>
         )}
-        <div className="home-actions">
+        <a
+          className="button button-link home-primary"
+          href={routeToHash({ name: "trainMode", mode: "flashcards" })}
+        >
+          {readyToPractise ? t("home.due.start") : t("home.due.anyway")}
+        </a>
+        {unlock !== null && (
           <a
-            className="button button-link home-primary"
-            href={routeToHash({ name: "trainMode", mode: "flashcards" })}
+            className="button button-secondary button-link home-game"
+            href={routeToHash({ name: "games" })}
           >
-            {readyToPractise ? t("home.due.start") : t("home.due.anyway")}
+            <span aria-hidden="true">🎮 </span>
+            {t("home.game")}
           </a>
+        )}
+        <div className="home-actions">
           {hasHardWords ? (
             <a
               className="button button-secondary button-link"
@@ -137,72 +175,39 @@ function SetHome({ set }: { readonly set: WordSet }) {
         <ModeCards set={set} wordCount={wordCount} labelledBy="home-modes" />
       </section>
 
-      <div className="home-columns">
-        <section aria-labelledby="home-goal" className="home-section">
-          <h2 id="home-goal">
-            <span className="home-emoji" aria-hidden="true">
-              🎯
-            </span>
-            {t("home.goal.heading")}
-          </h2>
-          <div className="home-goal">
-            <span className="home-ring" style={ringStyle} aria-hidden="true">
-              <span className="home-ring-inner">{summary.answeredToday}</span>
-            </span>
-            {goalReached && (
-              <span className="home-goal-emoji" aria-hidden="true">
-                🏆
-              </span>
-            )}
-            <p>
-              {goalReached
-                ? t("home.goal.reached")
-                : t("home.goal.progress", {
-                    done: summary.answeredToday,
-                    goal: dailyGoal,
-                  })}
-            </p>
+      <section aria-labelledby="home-snapshot" className="home-section">
+        <h2 id="home-snapshot">
+          <span className="home-emoji" aria-hidden="true">
+            📊
+          </span>
+          {t("home.snapshot.heading")}
+        </h2>
+        <dl className="stats-grid home-snapshot">
+          <div className="stats-figure card">
+            <dt>{t("home.snapshot.mastered")}</dt>
+            <dd>
+              {t("home.snapshot.masteredValue", {
+                mastered: stats.mastered,
+                total: stats.total,
+              })}
+            </dd>
           </div>
-        </section>
-
-        <section aria-labelledby="home-snapshot" className="home-section">
-          <h2 id="home-snapshot">
-            <span className="home-emoji" aria-hidden="true">
-              📊
-            </span>
-            {t("home.snapshot.heading")}
-          </h2>
-          <dl className="stats-grid">
-            <div className="stats-figure card">
-              <dt>{t("stats.streak")}</dt>
-              <dd>{tp("stats.streak.value", stats.streak)}</dd>
-            </div>
-            <div className="stats-figure card">
-              <dt>{t("home.snapshot.mastered")}</dt>
-              <dd>
-                {t("home.snapshot.masteredValue", {
-                  mastered: stats.mastered,
-                  total: stats.total,
-                })}
-              </dd>
-            </div>
-            <div className="stats-figure card">
-              <dt>{t("home.snapshot.accuracy")}</dt>
-              <dd>
-                {summary.weekAccuracy === null
-                  ? t("stats.accuracy.none")
-                  : t("stats.accuracy.value", { value: summary.weekAccuracy })}
-              </dd>
-            </div>
-          </dl>
-          <a href={routeToHash({ name: "stats" })}>{t("home.snapshot.more")}</a>
-        </section>
-      </div>
+          <div className="stats-figure card">
+            <dt>{t("home.snapshot.accuracy")}</dt>
+            <dd>
+              {summary.weekAccuracy === null
+                ? t("stats.accuracy.none")
+                : t("stats.accuracy.value", { value: summary.weekAccuracy })}
+            </dd>
+          </div>
+        </dl>
+        <a href={routeToHash({ name: "stats" })}>{t("home.snapshot.more")}</a>
+      </section>
     </>
   );
 }
 
-/** `#/`: greeting, what to practise today, the four modes and a progress snapshot. */
+/** `#/`: greeting, today's goal and words, all training modes and a progress snapshot. */
 export function HomeScreen() {
   const { t } = useI18n();
   const { activeSet, ready } = useActiveSet();

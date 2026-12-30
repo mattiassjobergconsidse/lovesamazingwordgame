@@ -75,9 +75,10 @@ describe("home screen (SPEC 7, #/)", () => {
     expect(
       screen.getByText("1 new word is waiting for you"),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Practise due words" }),
-    ).toHaveAttribute("href", "#/train/flashcards");
+    expect(screen.getByRole("link", { name: "Practise now" })).toHaveAttribute(
+      "href",
+      "#/train/flashcards",
+    );
     expect(
       screen.getByRole("link", { name: "Practise your hardest words" }),
     ).toHaveAttribute("href", "#/train/flashcards/hardest");
@@ -96,7 +97,15 @@ describe("home screen (SPEC 7, #/)", () => {
       ).toHaveAttribute("href", `#/train/${mode}`);
     }
 
-    expect(screen.getByText("4 of 10 answers today")).toBeInTheDocument();
+    const today = screen.getByRole("region", { name: "Practise today" });
+    expect(within(today).getByText("4 of 10 answers today")).toBeVisible();
+    expect(within(today).getByText(/Practice streak/)).toHaveTextContent(
+      "1 day",
+    );
+    // What to do today comes before everything else on the page.
+    expect(
+      today.compareDocumentPosition(modes) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(screen.getByText("1 of 3")).toBeInTheDocument();
     expect(screen.getByText("75%")).toBeInTheDocument();
     expect(

@@ -174,3 +174,16 @@
     animation: none;
   }
 }
+@media (max-width: 39.99rem) {
+  .mascot-stage-hero {
+    flex-wrap: nowrap;
+    margin-block-end: var(--space-2);
+  }
+  .mascot-stage-hero .mascot {
+    inline-size: 5rem;
+    block-size: 5rem;
+  }
+  .mascot-stage-hero .mascot-bubble-slot {
+    flex-basis: 0;
+  }
+}

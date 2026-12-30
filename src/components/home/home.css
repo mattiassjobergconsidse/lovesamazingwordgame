@@ -21,9 +21,32 @@
 .home-actions > .home-action-tip {
   display: flex;
 }
-.home-primary {
+.home-today {
+  padding: var(--space-3);
+}
+.home-today h2 {
+  margin: 0;
+}
+.home-goal-text {
   font-size: 1.25rem;
+  font-weight: 700;
+}
+.home-primary {
+  justify-content: center;
   padding-block: var(--space-3);
+  font-size: 1.25rem;
+  font-weight: 700;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+.home-game {
+  gap: var(--space-2);
+  align-self: flex-start;
+  font-weight: 700;
+  border: 2px solid var(--color-accent);
+}
+.stats-grid.home-snapshot {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .home-modes {
   display: grid;
@@ -135,20 +158,12 @@ button.home-mode:disabled {
 .home-emoji {
   margin-inline-end: var(--space-1);
 }
-.home-goal-emoji {
-  font-size: 2rem;
-}
 .home-mode-title {
   font-size: 1.25rem;
   font-weight: 700;
 }
 .home-mode-text {
   color: var(--color-text-muted);
-}
-.home-columns {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-3);
 }
 .home-goal {
   display: flex;
@@ -177,8 +192,47 @@ button.home-mode:disabled {
   font-size: 1.5rem;
   font-weight: 700;
 }
-@media (min-width: 48rem) {
-  .home-columns {
-    grid-template-columns: 1fr 2fr;
+@media (min-width: 40rem) {
+  .home-primary {
+    align-self: flex-start;
+    padding-inline: var(--space-4);
+  }
+}
+/* Phones: two compact columns, so all modes fit on about one screen. */
+@media (max-width: 39.99rem) {
+  .home-hero {
+    gap: var(--space-2);
+  }
+  .home-hero > div:first-child {
+    display: flex;
+    flex: 1 0 100%;
+    gap: var(--space-2);
+    align-items: baseline;
+  }
+  /* A tooltip that explains a disabled shortcut cannot be read on a touch screen. */
+  .home-actions > .home-action-tip,
+  .home-actions:not(:has(> a)) {
+    display: none;
+  }
+  .home-modes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .home-mode {
+    padding: var(--space-2);
+  }
+  .home-mode-icon {
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    font-size: 1.5rem;
+  }
+  .home-mode-title {
+    font-size: 1.0625rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .home-mode-text,
+  .home-modes .mode-note {
+    font-size: 0.8125rem;
+    line-height: 1.35;
   }
 }

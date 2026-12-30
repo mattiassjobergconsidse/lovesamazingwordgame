@@ -1,9 +1,10 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   TROPHY_DEFINITIONS,
   type TrophyDefinition,
   type TrophyId,
 } from "../../core/trophyDefinitions";
+import { trophyProgress } from "../../core/trophies";
 import { useLibrary } from "../../hooks/useLibrary";
 import { useMascotSpeech } from "../../hooks/useMascotSpeech";
 import { useI18n } from "../../i18n";
@@ -36,7 +37,9 @@ function requirementText(rule: TrophyDefinition["rule"], t: Translate): string {
 /** All trophies: unlocked ones in colour with their date, locked ones greyed out with their requirement (NH-10). */
 export function TrophyScreen() {
   const { t, language } = useI18n();
-  const { trophies } = useLibrary();
+  const { trophies, progress, activity } = useLibrary();
+  // Fixed at mount so rendering stays pure.
+  const [now] = useState(() => Date.now());
   const unlockedAt = useMemo(
     () =>
       new Map<TrophyId, number>(
@@ -70,6 +73,9 @@ export function TrophyScreen() {
         {TROPHY_DEFINITIONS.map((trophy) => {
           const when = unlockedAt.get(trophy.id);
           const unlocked = when !== undefined;
+          const towards = unlocked
+            ? null
+            : trophyProgress(trophy.rule, { progress, activity, now });
           return (
             <li
               key={trophy.id}
@@ -94,6 +100,21 @@ export function TrophyScreen() {
               <p className="trophy-requirement">
                 {requirementText(trophy.rule, t)}
               </p>
+              {towards !== null && (
+                <p className="trophy-progress">
+                  <span className="trophy-bar" aria-hidden="true">
+                    <span
+                      style={{
+                        inlineSize: `${String((towards.current / towards.target) * 100)}%`,
+                      }}
+                    />
+                  </span>
+                  {t("trophies.progress", {
+                    current: towards.current,
+                    target: towards.target,
+                  })}
+                </p>
+              )}
             </li>
           );
         })}

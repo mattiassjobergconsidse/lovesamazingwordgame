@@ -16,7 +16,7 @@ export function isGameId(value: unknown): value is GameId {
   return GAME_IDS.some((id) => id === value);
 }
 
-/** One pending play of a mini-game, earned by a perfect Writing session. */
+/** One pending play of a mini-game, earned by a perfect session or the daily goal. */
 export interface GameUnlock {
   /** Epoch ms when the play was earned. */
   readonly earnedAt: number;
@@ -60,6 +60,31 @@ export function earnsGameUnlock({
     perfect &&
     overrides === 0 &&
     total >= MIN_WORDS_FOR_UNLOCK
+  );
+}
+
+/** What the daily-goal reward depends on. */
+export interface GoalRewardInput {
+  readonly answeredToday: number;
+  readonly dailyGoal: number;
+  /** Local date key of today. */
+  readonly today: string;
+  /** Date of the latest reward, `null` when there was none yet. */
+  readonly lastRewardDate: string | null;
+  /** Plays never add up, so a reward waits until the earlier play is used. */
+  readonly hasPendingPlay: boolean;
+}
+
+/** Whether reaching the daily goal earns a mini-game play now: once a day, in any mode. */
+export function earnsGoalReward({
+  answeredToday,
+  dailyGoal,
+  today,
+  lastRewardDate,
+  hasPendingPlay,
+}: GoalRewardInput): boolean {
+  return (
+    answeredToday >= dailyGoal && lastRewardDate !== today && !hasPendingPlay
   );
 }
 

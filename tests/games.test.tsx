@@ -10,6 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { App } from "../src/App";
 import { loadGameScores, saveGameScore } from "../src/storage/gameScoresStore";
+import { saveGoalRewardDate } from "../src/storage/goalRewardStore";
+import { localDateKey } from "../src/core/activity";
 import { GAME_UNLOCK_KEY } from "../src/storage/gameUnlockStore";
 import { deleteAppDatabase, makeSettings } from "./factories";
 import { seedDatabase, setWithPairs } from "./seed";
@@ -257,6 +259,82 @@ describe("earning a play", () => {
   });
 });
 
+describe("reaching the daily goal", () => {
+  /** A flashcard set with four of today's five answers already given. */
+  async function seedNearGoal() {
+    const { set, pairs } = setWithPairs("Week 1", [
+      ["hus", "house"],
+      ["bil", "car"],
+    ]);
+    const date = localDateKey(Date.now());
+    await seedDatabase({
+      sets: [set],
+      pairs,
+      activity: [
+        {
+          id: `${set.id}:${date}`,
+          setId: set.id,
+          date,
+          answered: 4,
+          correct: 0,
+        },
+      ],
+      settings: makeSettings({ activeSetId: set.id, dailyGoal: 5 }),
+    });
+    window.location.hash = "#/train/flashcards";
+  }
+
+  async function gradeWrong(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(
+      await screen.findByRole("button", { name: "Show answer" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Not yet" }));
+  }
+
+  it("NH-11: gives a play right away, even with mistakes and when the session is left", async () => {
+    await seedNearGoal();
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Start" }));
+    expect(localStorage.getItem(GAME_UNLOCK_KEY)).toBeNull();
+
+    await gradeWrong(user);
+
+    expect(localStorage.getItem(GAME_UNLOCK_KEY)).not.toBeNull();
+    await user.click(screen.getByRole("button", { name: "Quit" }));
+    window.location.hash = "#/";
+    expect(
+      await screen.findByRole("link", { name: "You have a game to play!" }),
+    ).toHaveAttribute("href", "#/games");
+  });
+
+  it("NH-11: offers the games on the end screen with the reason", async () => {
+    await seedNearGoal();
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Start" }));
+    for (let card = 0; card < 4; card += 1) {
+      await gradeWrong(user);
+    }
+
+    expect(
+      await screen.findByText("You reached today’s goal! Pick a game to play."),
+    ).toBeVisible();
+  });
+
+  it("NH-11: gives no second play on the same day", async () => {
+    await seedNearGoal();
+    saveGoalRewardDate(localDateKey(Date.now()));
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Start" }));
+
+    await gradeWrong(user);
+
+    expect(localStorage.getItem(GAME_UNLOCK_KEY)).toBeNull();
+  });
+});
+
 describe("playing", () => {
   it("NH-11: a locked game cannot be started", async () => {
     window.location.hash = "#/games/memory";
@@ -286,6 +364,23 @@ describe("playing", () => {
     expect(
       await screen.findAllByRole("button", { name: /^Card \d+, face down$/ }),
     ).toHaveLength(12);
+  });
+
+  it("NH-11: a running game can be left, which phones need because the tab bar is hidden", async () => {
+    window.location.hash = "#/games/simon";
+    grantPlay();
+    await seedOneWord();
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("button", { name: "Start" });
+    expect(screen.queryByRole("link", { name: "Leave the game" })).toBeNull();
+
+    await startGame(user);
+    await user.click(screen.getByRole("link", { name: "Leave the game" }));
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Games" }),
+    ).toBeVisible();
   });
 
   it("NH-11: game sounds are on by default and can be muted", async () => {

@@ -5,7 +5,12 @@ import {
   pickBossMascot,
 } from "../../core/bossBattle";
 import { cardDirection, termsFor } from "../../core/direction";
-import { sessionProgress } from "../../core/session";
+import {
+  answerStreak,
+  sessionProgress,
+  type SessionState,
+} from "../../core/session";
+import type { TrophyId } from "../../core/trophyDefinitions";
 import { AppErrorBoundary } from "../common/AppErrorBoundary";
 import { Mascot } from "../common/Mascot";
 import { GameOffer } from "../games/GameOffer";
@@ -14,6 +19,7 @@ import { useActiveSet } from "../../hooks/useActiveSet";
 import { useCardReactions } from "../../hooks/useCardReactions";
 import { useBossPool } from "../../hooks/useBossPool";
 import { useGameUnlockOffer } from "../../hooks/useGameUnlockOffer";
+import { useGoalReward } from "../../hooks/useGoalReward";
 import { useMascotSpeech } from "../../hooks/useMascotSpeech";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { useSettings } from "../../hooks/useSettings";
@@ -24,9 +30,10 @@ import {
 } from "../../hooks/useTrainingSession";
 import { useI18n, type MessageKey } from "../../i18n";
 import { navigate, type TrainMode } from "../../router";
-import type { WordSet } from "../../types";
+import type { AnswerResult, WordSet } from "../../types";
 import "../common/common.css";
 import { roundAt } from "../../core/matching";
+import { AnswerBurst } from "./AnswerBurst";
 import { BasicCard, type ModeCardProps } from "./BasicCard";
 import { BossCard } from "./BossCard";
 import { BossHud } from "./BossHud";
@@ -124,6 +131,8 @@ function cardRendererFor(mode: TrainMode): (props: ModeCardProps) => ReactNode {
   }
 }
 
+/** Fewest correct answers in a row that are worth showing. */
+const MIN_STREAK = 2;
 /** A wrong boss word comes back until it is solved, and a boss has a bounded number of words (NH-15). */
 const BOSS_OPTIONS = { retryUntilCorrect: true, maxWords: MAX_BOSS_WORDS };
 function ActiveSession({
@@ -166,12 +175,27 @@ function ActiveSession({
   const { say, clear } = speech;
   const reactions = useCardReactions(speech);
   const { reset: resetReactions } = reactions;
-  useTrophyCelebration(view, mode, ({ perfect, unlockedCount }) => {
+  // The verdict on screen, tied to its card so it ends when the next one shows.
+  const [verdict, setVerdict] = useState<{
+    readonly session: SessionState;
+    readonly result: AnswerResult;
+  } | null>(null);
+  const [newTrophies, setNewTrophies] = useState<readonly TrophyId[]>([]);
+  useTrophyCelebration(view, mode, ({ perfect, unlocked }) => {
+    setNewTrophies(unlocked);
     say(
-      unlockedCount > 0 ? "trophy" : perfect ? "sessionPerfect" : "sessionDone",
+      unlocked.length > 0
+        ? "trophy"
+        : perfect
+          ? "sessionPerfect"
+          : "sessionDone",
     );
   });
-  const earnedGame = useGameUnlockOffer(view, mode);
+  const earnedByPerfect = useGameUnlockOffer(view, mode);
+  const [earnedByGoal, setEarnedByGoal] = useState(false);
+  useGoalReward(set.id, () => {
+    setEarnedByGoal(true);
+  });
   const containerRef = useRef<HTMLDivElement>(null);
   const previousStatus = useRef(view.status);
   const running = view.status === "running";
@@ -223,6 +247,8 @@ function ActiveSession({
           onPractiseMistakes={practiseMistakes}
           onPractiseAgain={start}
           speech={speech}
+          banner={isBoss ? <BossVictory mascot={bossMascot} /> : undefined}
+          newTrophies={newTrophies}
           scoreSummary={
             isSpeed ? (
               <SpeedSummary
@@ -233,8 +259,9 @@ function ActiveSession({
             ) : undefined
           }
         >
-          {earnedGame && <GameOffer />}
-          {isBoss && <BossVictory mascot={bossMascot} />}
+          {(earnedByPerfect || earnedByGoal) && (
+            <GameOffer reason={earnedByPerfect ? "perfect" : "goal"} />
+          )}
         </SessionResult>
       </div>
     );
@@ -288,6 +315,13 @@ function ActiveSession({
 
   const { answered, total } = sessionProgress(view.session);
   const { position } = view.session;
+  const shownResult = verdict?.session === view.session ? verdict.result : null;
+  // What is on screen counts right away, before the player moves on to the next card.
+  const { answers } = view.session;
+  const shownAnswers =
+    shownResult === null ? answers : [...answers, shownResult];
+  const streak = answerStreak(shownAnswers);
+  const boss = bossAfterAnswers(total, shownAnswers);
   const direction = cardDirection(mode, card.isRepeat, view.direction);
   const terms = termsFor(card.pair, direction);
   return (
@@ -319,13 +353,23 @@ function ActiveSession({
         {card.isRepeat && (
           <span className="session-repeat">{t("train.session.repeat")}</span>
         )}
+        {!isSpeed && streak >= MIN_STREAK && (
+          // A new key restarts the pop for every further answer.
+          <span key={streak} className="session-streak">
+            <span aria-hidden="true">🔥 </span>
+            {t("train.session.streak", { count: streak })}
+          </span>
+        )}
       </div>
       {isBoss && (
         <BossHud
-          boss={bossAfterAnswers(total, view.session.answers)}
+          boss={boss}
+          change={
+            boss.hp - bossAfterAnswers(total, shownAnswers.slice(0, -1)).hp
+          }
           mascot={bossMascot}
-          lastResult={view.session.answers.at(-1) ?? null}
-          answerCount={view.session.answers.length}
+          lastResult={shownAnswers.at(-1) ?? null}
+          answerCount={shownAnswers.length}
         />
       )}
       {isSpeed && (
@@ -337,7 +381,13 @@ function ActiveSession({
         />
       )}
       <AppErrorBoundary>
-        <div key={view.session.position} data-mode={mode}>
+        <div
+          key={position}
+          className="session-stage"
+          data-mode={mode}
+          data-verdict={shownResult ?? undefined}
+        >
+          {shownResult === "correct" && !reducedMotion && <AnswerBurst />}
           {mode === "matching" ? (
             // A matching screen covers a whole round, so it answers several words at once.
             <MatchingBoard
@@ -361,6 +411,7 @@ function ActiveSession({
               pool,
               rng,
               onVerdict: (result) => {
+                setVerdict({ session: view.session, result });
                 reactions.onVerdict(position, result);
               },
               onAnswer: (result, options) => {

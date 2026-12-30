@@ -54,6 +54,90 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
 }
+/* The result of the answer plays on the whole card: a hop with sparks, or a shake. */
+.session-stage {
+  position: relative;
+}
+.session-stage[data-verdict="correct"] > :not(.answer-burst) {
+  animation: verdict-hop 450ms var(--ease-bounce);
+}
+.session-stage[data-verdict="wrong"] > :not(.answer-burst) {
+  animation: verdict-shake 400ms ease-in-out;
+}
+.answer-burst {
+  position: absolute;
+  inset-block-start: 5rem;
+  inset-inline-start: 50%;
+  z-index: 1;
+  pointer-events: none;
+}
+.answer-spark {
+  position: absolute;
+  inline-size: 0.8rem;
+  block-size: 0.8rem;
+  margin: -0.4rem;
+}
+.answer-spark::before {
+  content: "";
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  background: var(--game-yellow);
+  /* A four-pointed star. */
+  clip-path: polygon(
+    50% 0,
+    62% 38%,
+    100% 50%,
+    62% 62%,
+    50% 100%,
+    38% 62%,
+    0 50%,
+    38% 38%
+  );
+  animation: answer-spark 700ms ease-out both;
+}
+.answer-spark:nth-child(3n)::before {
+  background: var(--game-pink);
+}
+.answer-spark:nth-child(3n + 1)::before {
+  background: var(--game-blue);
+}
+.session-streak {
+  padding-inline: var(--space-2);
+  font-weight: 800;
+  color: var(--game-ink);
+  white-space: nowrap;
+  background: var(--game-yellow);
+  border-radius: 999px;
+  animation: game-pop 350ms var(--ease-bounce);
+}
+@keyframes verdict-hop {
+  40% {
+    transform: translateY(-0.6rem) scale(1.015);
+  }
+}
+@keyframes verdict-shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+@keyframes answer-spark {
+  from {
+    transform: translateY(-1.5rem) scale(0.4);
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-8rem) scale(1.5) rotate(120deg);
+  }
+}
 .session-card {
   display: flex;
   flex-direction: column;
@@ -63,6 +147,7 @@
   border: 2px solid var(--mode-color, var(--color-border));
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
+  text-align: center;
 }
 .session-card-label {
   margin: 0;
@@ -71,8 +156,9 @@
 }
 .session-card-term {
   margin: 0;
-  font-size: 1.5rem;
-  font-weight: 600;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.2;
   overflow-wrap: anywhere;
 }
 .session-card-actions,
@@ -81,13 +167,83 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+.session-card-actions,
+.session-actions {
+  justify-content: center;
+}
+/* End screen */
+.session-result {
+  position: relative;
+  align-items: center;
+  max-inline-size: 36rem;
+  margin-inline: auto;
+  padding: var(--space-4) var(--space-3);
+  overflow: hidden;
+  text-align: center;
+}
+.session-result > :is(h1, p) {
+  margin: 0;
+}
 .session-result-score {
-  font-size: 1.25rem;
-  font-weight: 600;
+  font-size: 1.75rem;
+  font-weight: 800;
+}
+.session-result-time {
+  color: var(--color-text-muted);
+}
+.session-result > .mascot-stage {
+  max-inline-size: 26rem;
+  text-align: start;
+}
+.session-result section h2 {
+  margin: 0;
+}
+.new-trophies {
+  inline-size: 100%;
+  padding: var(--space-3);
+  background: color-mix(in srgb, var(--color-accent) 18%, var(--color-bg));
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-lg);
+}
+.new-trophies ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: center;
+  margin: var(--space-2) 0;
+  padding: 0;
+  list-style: none;
+}
+.new-trophies li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-weight: 700;
+  animation: game-pop 600ms var(--ease-bounce) 700ms both;
+}
+.new-trophy-emoji {
+  font-size: 3rem;
+  line-height: 1.2;
+}
+.session-result .game-offer {
+  align-items: center;
+  inline-size: 100%;
 }
 .session-review-list {
-  margin: 0;
-  padding-inline-start: var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: center;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.session-review-list li {
+  padding: var(--space-1) var(--space-3);
+  font-weight: 600;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
 }
 .flashcard-area {
   display: flex;
@@ -112,6 +268,7 @@
   justify-content: center;
   gap: var(--space-2);
   padding: var(--space-4);
+  text-align: center;
   background: var(--color-surface);
   border: 2px solid var(--mode-color, var(--color-border));
   border-radius: var(--radius-lg);
@@ -136,7 +293,7 @@
 /* The speaker is a compact round button, not a full-width bar inside the column layout. */
 .session-card .icon-button,
 .flashcard-face .icon-button {
-  align-self: flex-start;
+  align-self: center;
   min-inline-size: var(--tap-size);
   font-size: 1.25rem;
   border-radius: var(--radius-lg);
@@ -145,6 +302,7 @@
 .scramble-slots {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: var(--space-2);
 }
 .scramble-slot,
@@ -161,8 +319,39 @@
   border: 2px solid var(--color-border);
   border-radius: var(--radius);
 }
+/* Letters look like wooden tiles, on the rack and in the word alike. */
+.scramble-slot[data-filled="true"],
+.button.scramble-tile {
+  min-inline-size: 3rem;
+  min-block-size: 3rem;
+  padding-inline: var(--space-1);
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--game-ink);
+  background: linear-gradient(
+    var(--game-tile),
+    color-mix(in srgb, var(--game-tile) 80%, var(--game-basket))
+  );
+  border: 2px solid var(--game-basket);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 0 var(--game-brown);
+  transition: transform 120ms ease-out;
+}
 .scramble-slot[data-filled="true"] {
-  border-color: var(--mode-color, var(--color-border));
+  animation: game-pop 220ms var(--ease-bounce);
+}
+.button.scramble-tile:active {
+  transform: translateY(3px);
+}
+/* A used tile leaves an empty place on the rack. */
+.button.scramble-tile[data-used="true"] {
+  background: none;
+  border-style: dashed;
+  box-shadow: none;
+  opacity: 0.35;
+}
+.session-stage[data-verdict="correct"] .scramble-slot {
+  border-color: var(--color-correct);
 }
 .scramble-slot[data-wrong="true"] {
   border-color: var(--color-wrong);
@@ -180,13 +369,11 @@
 .scramble-tiles {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
-}
-.hangman-card .icon-button {
-  align-self: center;
 }
 /* A little air between the replay speaker and the Next button below it. */
 .scramble-card .icon-button + .button {
@@ -198,13 +385,16 @@
   }
 }
 .writing-input {
-  min-block-size: 2.75rem;
+  min-block-size: 3.25rem;
   padding-inline: var(--space-2);
   font: inherit;
+  font-size: 1.375rem;
+  font-weight: 600;
+  text-align: center;
   color: var(--color-text);
   background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-lg);
 }
 /* Label, input and Check button stacked with room between them. */
 .listening-form {
@@ -217,19 +407,23 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding-inline-start: var(--space-2);
-  border-inline-start: 4px solid var(--color-border);
+  padding: var(--space-2);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-lg);
 }
 .writing-feedback[data-result="correct"] {
-  border-inline-start-color: var(--color-correct);
+  background: color-mix(in srgb, var(--color-correct) 12%, var(--color-bg));
+  border-color: var(--color-correct);
   animation: writing-pop 200ms ease;
 }
 .writing-feedback[data-result="incorrect"] {
-  border-inline-start-color: var(--color-wrong);
+  background: color-mix(in srgb, var(--color-wrong) 8%, var(--color-bg));
+  border-color: var(--color-wrong);
 }
 .writing-message {
   margin: 0;
-  font-weight: 600;
+  font-size: 1.125rem;
+  font-weight: 700;
 }
 .writing-feedback[data-result="correct"] .writing-message {
   color: var(--color-correct);
@@ -267,6 +461,9 @@
 }
 .quiz-option {
   inline-size: 100%;
+  min-block-size: 3.25rem;
+  font-size: 1.125rem;
+  font-weight: 600;
   justify-content: flex-start;
   text-align: start;
   border-radius: var(--radius-lg);
@@ -283,6 +480,16 @@
 }
 .truefalse-card {
   touch-action: pan-y;
+}
+.truefalse-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.truefalse-button {
+  min-block-size: 3.75rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  border-radius: var(--radius-lg);
 }
 .truefalse-proposal {
   padding: var(--space-2);
@@ -333,10 +540,21 @@
   outline: 3px solid var(--color-primary);
   outline-offset: 2px;
 }
+/* A found pair turns green and pops away, so the board empties as you play. */
 .match-item[data-state="matched"] {
   color: var(--color-on-primary);
   background: var(--color-correct);
   border-color: var(--color-correct);
+  animation: match-pop 550ms ease-in 150ms forwards;
+}
+@keyframes match-pop {
+  30% {
+    transform: scale(1.12);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.2);
+  }
 }
 .match-item[data-state="wrong"] {
   color: var(--color-on-primary);
@@ -354,7 +572,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .match-item,
-  .match-item[data-state="wrong"] {
+  .match-item:is([data-state="wrong"], [data-state="matched"]) {
     transition: none;
     animation: none;
   }
@@ -362,19 +580,71 @@
 .hangman-card {
   align-items: center;
 }
-.hangman-figure {
-  inline-size: 8rem;
-  block-size: auto;
+/* The mascot hangs from balloons that pop with every wrong guess (NH-9). */
+.balloon-figure {
+  inline-size: 15rem;
+  max-inline-size: 100%;
+  overflow: visible;
+}
+.balloon {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: balloon-sway 2.4s ease-in-out infinite alternate;
+}
+.balloon-string {
   fill: none;
-  stroke: var(--color-text);
-  stroke-width: 4;
-  stroke-linecap: round;
-}
-.hangman-gallows {
   stroke: var(--color-text-muted);
+  stroke-width: 1.5;
 }
-.hangman-person {
-  stroke: var(--mode-color);
+.balloon-shine {
+  fill: var(--game-white);
+  opacity: 0.6;
+}
+.balloon-pop {
+  fill: none;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: balloon-pop 450ms ease-out both;
+}
+.balloon-figure[data-status="won"] .balloon-flight {
+  animation: balloon-fly 1.6s ease-in-out infinite alternate;
+}
+.balloon-figure[data-status="lost"] .balloon-mascot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: balloon-fall 700ms ease-in both;
+}
+@keyframes balloon-sway {
+  from {
+    transform: rotate(-2.5deg);
+  }
+  to {
+    transform: rotate(2.5deg);
+  }
+}
+@keyframes balloon-pop {
+  from {
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+@keyframes balloon-fly {
+  to {
+    transform: translateY(-10px);
+  }
+}
+@keyframes balloon-fall {
+  60% {
+    transform: translateY(10px) rotate(-14deg);
+  }
+  to {
+    transform: translateY(6px) rotate(-90deg);
+  }
 }
 .hangman-word {
   display: flex;
@@ -490,11 +760,58 @@
   margin: 0;
   font-weight: 700;
 }
-.boss-health {
-  display: block;
-  inline-size: 100%;
+.boss-bar {
   block-size: 1.5rem;
-  accent-color: var(--color-wrong);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--color-border) 45%, transparent);
+  border: 2px solid var(--color-border);
+  border-radius: 999px;
+}
+.boss-bar-fill {
+  display: block;
+  block-size: 100%;
+  background: linear-gradient(var(--game-pink), var(--game-red));
+  transition: inline-size 500ms ease-out;
+}
+.boss-art {
+  position: relative;
+}
+.boss-hud[data-hit="true"] .boss-art .mascot {
+  animation: boss-hit 450ms ease-in-out;
+}
+.boss-change {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  font-size: 2.25rem;
+  font-weight: 900;
+  color: var(--game-lime);
+  text-align: center;
+  pointer-events: none;
+  -webkit-text-stroke: 0.35rem var(--game-ink);
+  paint-order: stroke fill;
+  animation: boss-change 900ms ease-out both;
+}
+.boss-change[data-damage="true"] {
+  color: var(--game-yellow);
+}
+@keyframes boss-hit {
+  20% {
+    filter: brightness(2.2);
+    transform: translateX(-10px) rotate(-8deg);
+  }
+  60% {
+    transform: translateX(8px) rotate(5deg);
+  }
+}
+@keyframes boss-change {
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-3rem) scale(1.3);
+  }
 }
 .boss-health-text,
 .boss-status {
@@ -510,6 +827,7 @@
   font-weight: 600;
 }
 .boss-victory {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -530,4 +848,110 @@
   /* A defeated boss lies flat and faded. */
   opacity: 0.7;
   transform: rotate(-90deg);
+  animation: boss-defeat 1.1s ease-in 300ms both;
+}
+.boss-victory-boom {
+  position: absolute;
+  inset-inline-start: 1.25rem;
+  font-size: 4rem;
+  line-height: 1;
+  opacity: 0;
+  animation: boss-boom 700ms ease-out 300ms;
+}
+@keyframes boss-defeat {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  40% {
+    opacity: 1;
+    transform: rotate(14deg) scale(1.15);
+  }
+}
+@keyframes boss-boom {
+  from {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+/* Phones: tighter, so the whole question fits on the screen. */
+@media (max-width: 39.99rem) {
+  .session,
+  .session-start {
+    gap: var(--space-2);
+  }
+  .session-start > p {
+    margin: 0;
+  }
+  .session-card,
+  .flashcard-face {
+    padding: var(--space-3);
+  }
+  .session-card.hangman-card {
+    gap: var(--space-1);
+  }
+  .balloon-figure {
+    block-size: 7rem;
+  }
+  /* Room for the mascot in the corner, so its bubble never covers a button. */
+  .session {
+    padding-block-end: 5.5rem;
+  }
+  .session button {
+    scroll-margin-block-end: 6rem;
+  }
+  .boss-hud {
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+    margin-block-end: 0;
+    padding: var(--space-2);
+  }
+  .boss-hud .mascot {
+    inline-size: 4rem;
+    block-size: 4rem;
+  }
+  .boss-hud .mascot-bubble-slot {
+    display: none;
+  }
+  .boss-bars {
+    flex-basis: 0;
+    font-size: 0.875rem;
+  }
+  .boss-bar {
+    block-size: 1.125rem;
+  }
+  .session-card-term {
+    font-size: 1.875rem;
+  }
+  .session-result {
+    padding: var(--space-3) var(--space-2);
+  }
+  /* Keys to press mean nothing on a touch screen; Matching uses them as names. */
+  :is(.quiz-option, .truefalse-button, .session-card-actions, .flashcard-area)
+    .key-hint {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .session-stage,
+  .session-stage :is(*, ::before, ::after),
+  .session-stage[data-verdict] > :not(.answer-burst),
+  .session-streak,
+  .new-trophies li,
+  .boss-hud[data-hit="true"] .boss-art .mascot,
+  .boss-victory-art,
+  .boss-victory-boom {
+    animation: none;
+  }
+  .boss-change {
+    animation: none;
+    inset-block-start: -0.5rem;
+  }
+  .boss-bar-fill {
+    transition: none;
+  }
 }

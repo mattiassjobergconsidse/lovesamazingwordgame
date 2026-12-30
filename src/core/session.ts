@@ -227,3 +227,30 @@ export function answerRound(
   }
   return { state: { ...state, position, firstResults, answers }, answered };
 }
+
+/**
+ * Number of correct answers in a row up to now, repeats included.
+ *
+ * @param answers Every answer of the session in order.
+ */
+export function answerStreak(answers: readonly AnswerResult[]): number {
+  const lastMiss = answers.findLastIndex((result) => result !== "correct");
+  return answers.length - 1 - lastMiss;
+}
+
+/** Share of correct first answers that earns the second star. */
+const TWO_STAR_SHARE = 0.7;
+
+/**
+ * Stars for a finished session: three without a single mistake or hint, two for
+ * a good result and one for finishing.
+ *
+ * @param state The finished session.
+ */
+export function sessionStars(state: SessionState): 1 | 2 | 3 {
+  const { correct } = sessionScore(state);
+  if (state.total > 0 && correct === state.total) {
+    return 3;
+  }
+  return correct >= state.total * TWO_STAR_SHARE && correct > 0 ? 2 : 1;
+}

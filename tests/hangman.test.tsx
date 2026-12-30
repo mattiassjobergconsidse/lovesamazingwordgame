@@ -57,7 +57,7 @@ describe("hangman mode", () => {
     expect(screen.getByRole("img", { name: "Word: _____" })).toBeVisible();
     expect(screen.getByText("Wrong guesses left: 6")).toBeVisible();
     expect(
-      screen.getByRole("img", { name: "Hangman: 0 of 6 wrong guesses" }),
+      screen.getByRole("img", { name: "Balloons: 6 of 6 left" }),
     ).toBeVisible();
   });
 
@@ -72,6 +72,8 @@ describe("hangman mode", () => {
     await user.keyboard("se");
 
     expect(screen.getByText("Correct! The word is house")).toBeVisible();
+    // The result takes the place of the keyboard.
+    expect(screen.queryByRole("list", { name: "Letters" })).toBeNull();
     // No auto-advance: the player continues with Next.
     await user.click(screen.getByRole("button", { name: "Next" }));
     expect(
@@ -97,6 +99,9 @@ describe("hangman mode", () => {
 
     expect(screen.getByRole("img", { name: "Word: _o___" })).toBeVisible();
     expect(screen.getByText("Wrong guesses left: 5")).toBeVisible();
+    expect(
+      screen.getByRole("img", { name: "Balloons: 5 of 6 left" }),
+    ).toBeVisible();
     expect(within(keys).getByRole("button", { name: /^o/ })).toHaveAttribute(
       "aria-disabled",
       "true",

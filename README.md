@@ -12,13 +12,13 @@ Live: https://mattiassjobergconsidse.github.io/lovesamazingwordgame/
 - Ten training modes, easiest to hardest: flashcards, true or false, matching, quiz, word scramble, hangman, listening, speed round, writing and boss battle
 - Spaced repetition (Leitner) with a random direction per card (can be forced in settings), while words you type or spell are always in the language you are learning; an option to ignore accents when checking typed answers
 - Statistics per set, including the hardest words, and one-tap practice of your hardest words or the last session's mistakes
-- Unlockable mini-games: a perfect Writing, Multiple choice, Matching or Hangman session (all answers correct, at least 5 words) unlocks one play of Mascot memory, Catch it! or Pattern pads, with stars, best results and sounds
-- Trophies for milestones (streaks, mastered words, perfect sessions, completing each mode), with a celebration when one unlocks
+- Unlockable mini-games: a perfect Writing, Multiple choice, Matching or Hangman session (all answers correct, at least 5 words), or reaching your daily goal, unlocks one play of Mascot memory, Catch it! or Pattern pads, with stars, best results and sounds
+- Trophies for milestones (streaks, mastered words, perfect sessions, completing each mode), with progress towards each and a celebration when one unlocks
 - Twelve selectable mascots that react to your answers, streaks and trophies (can be turned off); the Boss Battle uses a mascot as the boss
 - Boss Battle: the words you got wrong become a boss with a health bar that you defeat by answering them correctly
 - A playful, kid-friendly look with emojis, rounded shapes and small animations (respects reduced motion)
 - Word Scramble: the answer's letters are shuffled into tiles that you tap or type in order (including å/ä/ö), with a hint and a "give up" option
-- Hangman: guess the hidden word letter by letter with an on-screen or physical keyboard, with a limited number of wrong guesses drawn as a figure
+- Hangman: guess the hidden word letter by letter with an on-screen or physical keyboard, while your mascot hangs from balloons that pop with every wrong guess
 - Listening: the app speaks the word and you pick or type what you heard (needs browser speech support and a voice for both languages)
 - True or False: judge whether a proposed translation is right, by button, swipe or key
 - Speed Round: a 60-second quiz sprint with a combo multiplier and a best score per set (or a no-timer practice variant)

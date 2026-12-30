@@ -117,7 +117,7 @@ export function ShortcutHelp() {
     <>
       <button
         type="button"
-        className="icon-button"
+        className="icon-button shortcut-help-button"
         aria-label={t("shortcuts.open")}
         aria-keyshortcuts="?"
         onClick={() => {

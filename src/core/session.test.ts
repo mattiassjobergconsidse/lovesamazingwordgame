@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { makePair, makeProgress, makeRng } from "../../tests/factories";
 import type { WordPair, WordProgress } from "../types";
 import {
+  answerStreak,
+  sessionStars,
   answerCard,
   buildSessionQueue,
   currentCard,
@@ -286,5 +288,33 @@ describe("retryUntilCorrect (NH-15)", () => {
     state = answerCard(state, "correct");
 
     expect(state.answers).toEqual(["wrong", "wrong", "correct"]);
+  });
+});
+
+describe("answerStreak", () => {
+  it("NH-8: counts the correct answers since the last miss", () => {
+    expect(answerStreak([])).toBe(0);
+    expect(answerStreak(["correct", "correct"])).toBe(2);
+    expect(answerStreak(["correct", "wrong", "correct"])).toBe(1);
+    expect(answerStreak(["correct", "assisted"])).toBe(0);
+  });
+});
+
+describe("sessionStars", () => {
+  /** A finished session of ten words with this many correct first answers. */
+  const finished = (correct: number) =>
+    Array.from({ length: 10 }).reduce<ReturnType<typeof startSession>>(
+      (state, _, index) =>
+        answerCard(state, index < correct ? "correct" : "assisted"),
+      startSession(Array.from({ length: 10 }, () => makePair())),
+    );
+
+  it("FR-TRN-5: three stars only without a mistake, two for a good result, one for finishing", () => {
+    expect(sessionStars(finished(10))).toBe(3);
+    expect(sessionStars(finished(9))).toBe(2);
+    expect(sessionStars(finished(7))).toBe(2);
+    expect(sessionStars(finished(6))).toBe(1);
+    expect(sessionStars(finished(0))).toBe(1);
+    expect(sessionStars(startSession([]))).toBe(1);
   });
 });

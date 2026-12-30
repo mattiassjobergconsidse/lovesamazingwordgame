@@ -191,7 +191,25 @@ describe("running a session", () => {
       await screen.findByRole("heading", { name: "Session complete" }),
     ).toBeVisible();
     expect(screen.getByTestId("mascot")).toHaveAttribute("aria-hidden", "true");
-    expect(screen.queryByRole("img")).toBeNull();
+    // The stars are the only picture that tells something.
+    expect(screen.getAllByRole("img").map((image) => image.ariaLabel)).toEqual([
+      "3 of 3 stars",
+    ]);
+  });
+
+  it("NH-8: shows correct answers in a row until one is missed", async () => {
+    await seedWeek(4);
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Start" }));
+
+    await answerCurrentCard(user, "I knew it");
+    expect(screen.queryByText(/in a row/)).toBeNull();
+    await answerCurrentCard(user, "I knew it");
+    expect(screen.getByText("2 in a row")).toBeVisible();
+    await answerCurrentCard(user, "Not yet");
+
+    expect(screen.queryByText(/in a row/)).toBeNull();
   });
 
   it("NH-8: still shows the mascot when the session had mistakes", async () => {

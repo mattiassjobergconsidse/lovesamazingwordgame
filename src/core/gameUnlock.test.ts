@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   MIN_WORDS_FOR_UNLOCK,
   earnsGameUnlock,
+  earnsGoalReward,
   grantUnlock,
   isGameId,
   parseGameUnlock,
@@ -61,5 +62,28 @@ describe("unlock record", () => {
   it("NH-11: recognises game IDs", () => {
     expect(isGameId("memory")).toBe(true);
     expect(isGameId("bubble")).toBe(false);
+  });
+});
+
+describe("earnsGoalReward", () => {
+  const reached = {
+    answeredToday: 10,
+    dailyGoal: 10,
+    today: "2026-12-30",
+    lastRewardDate: "2026-12-29",
+    hasPendingPlay: false,
+  };
+
+  it("NH-11: reaching the daily goal earns a play", () => {
+    expect(earnsGoalReward(reached)).toBe(true);
+    expect(earnsGoalReward({ ...reached, lastRewardDate: null })).toBe(true);
+    expect(earnsGoalReward({ ...reached, answeredToday: 9 })).toBe(false);
+  });
+
+  it("NH-11: only once a day, and never on top of an unused play", () => {
+    expect(earnsGoalReward({ ...reached, lastRewardDate: "2026-12-30" })).toBe(
+      false,
+    );
+    expect(earnsGoalReward({ ...reached, hasPendingPlay: true })).toBe(false);
   });
 });

@@ -5,6 +5,7 @@ import {
   evaluateTrophies,
   isPerfectSession,
   mergeTrophies,
+  trophyProgress,
   type TrophyInput,
 } from "./trophies";
 import {
@@ -201,5 +202,37 @@ describe("mergeTrophies", () => {
 
   it("NH-10: merging nothing gives nothing", () => {
     expect(mergeTrophies([], [])).toEqual([]);
+  });
+});
+
+describe("trophyProgress", () => {
+  it("NH-10: counts days, mastered words and correct answers", () => {
+    const data = {
+      progress: [{ box: 5 }, { box: 5 }, { box: 4 }] as const,
+      activity: days("2026-10-28", "2026-10-29"),
+      now: NOW,
+    };
+    expect(trophyProgress({ kind: "streak", days: 7 }, data)).toEqual({
+      current: 2,
+      target: 7,
+    });
+    expect(trophyProgress({ kind: "mastered", words: 10 }, data)).toEqual({
+      current: 2,
+      target: 10,
+    });
+    // Never more than the target.
+    expect(trophyProgress({ kind: "correctAnswers", count: 1 }, data)).toEqual({
+      current: 1,
+      target: 1,
+    });
+  });
+
+  it("NH-10: single events have nothing to count", () => {
+    const data = { progress: [], activity: [], now: NOW };
+    expect(trophyProgress({ kind: "firstSession" }, data)).toBeNull();
+    expect(trophyProgress({ kind: "perfectWriting" }, data)).toBeNull();
+    expect(
+      trophyProgress({ kind: "modeSession", mode: "quiz" }, data),
+    ).toBeNull();
   });
 });

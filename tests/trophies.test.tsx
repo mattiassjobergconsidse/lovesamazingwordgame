@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { axe } from "vitest-axe";
 import { App } from "../src/App";
+import { localDateKey } from "../src/core/activity";
+import { shiftDateKey } from "../src/core/stats";
 import { TROPHY_DEFINITIONS } from "../src/core/trophyDefinitions";
 import { deleteAppDatabase, makeSettings } from "./factories";
 import { readTrophies, seedDatabase, setWithPairs } from "./seed";
@@ -76,6 +78,37 @@ describe("trophy screen", () => {
     ).toBeVisible();
   });
 
+  it("NH-10: shows how far the counting trophies have come", async () => {
+    const today = Date.now();
+    await seedOneWord({
+      activity: [0, 1].map((daysAgo) => {
+        const date = shiftDateKey(localDateKey(today), -daysAgo);
+        return {
+          id: `set-x:${date}`,
+          setId: "set-x",
+          date,
+          answered: 30,
+          correct: 20,
+        };
+      }),
+      trophies: [{ id: "correct100", unlockedAt: 1000 }],
+    });
+    render(<App />);
+
+    const streak = await screen.findByTestId("trophy-streak7");
+    expect(await within(streak).findByText("2 of 7")).toBeVisible();
+    expect(screen.getByTestId("trophy-correct500")).toHaveTextContent(
+      "40 of 500",
+    );
+    // Nothing to count for single events, and nothing left to count once unlocked.
+    expect(screen.getByTestId("trophy-perfectWriting")).not.toHaveTextContent(
+      /\d of \d/,
+    );
+    expect(screen.getByTestId("trophy-correct100")).not.toHaveTextContent(
+      "of 100",
+    );
+  });
+
   it("NH-10: is translated to Swedish", async () => {
     const { set } = setWithPairs("Vecka 1", [["hus", "house"]]);
     await seedDatabase({
@@ -126,11 +159,15 @@ describe("unlocking trophies", () => {
 
     await finishFlashcardSession(user);
 
+    const news = await screen.findByRole("status", { name: "New trophies!" });
     expect(
-      await screen.findByText(
-        "Trophies unlocked: 🏁 First steps, 🃏 Card collector",
-      ),
-    ).toBeVisible();
+      within(news)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(["🏁First steps", "🃏Card collector"]);
+    expect(
+      within(news).getByRole("link", { name: "See all trophies" }),
+    ).toHaveAttribute("href", "#/trophies");
     const stored = await readTrophies();
     expect(stored.map((record) => record.id).sort()).toEqual([
       "firstSession",
@@ -167,7 +204,7 @@ describe("unlocking trophies", () => {
 
     await finishFlashcardSession(user);
 
-    expect(screen.queryByText(/unlocked:/)).toBeNull();
+    expect(screen.queryByRole("status", { name: /New troph/ })).toBeNull();
     expect(await readTrophies()).toHaveLength(2);
   });
 
@@ -181,8 +218,7 @@ describe("unlocking trophies", () => {
 
     await finishFlashcardSession(user);
 
-    expect(
-      await screen.findByText("Trophy unlocked: 🃏 Card collector"),
-    ).toBeVisible();
+    const news = await screen.findByRole("status", { name: "New trophy!" });
+    expect(within(news).getByText("Card collector")).toBeVisible();
   });
 });

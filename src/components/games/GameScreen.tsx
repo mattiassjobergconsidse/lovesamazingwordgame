@@ -68,7 +68,19 @@ export function GameScreen({ game }: GameScreenProps) {
           </span>
           {t(`game.${game}.name`)}
         </h1>
-        <SoundToggle {...sound} />
+        <div className="game-title-actions">
+          <SoundToggle {...sound} />
+          {phase !== "ready" && (
+            // The app navigation is hidden on phones while a game runs.
+            <a
+              className="icon-button game-quit"
+              href={routeToHash({ name: "games" })}
+              aria-label={t("game.quit")}
+            >
+              <span aria-hidden="true">✕</span>
+            </a>
+          )}
+        </div>
       </div>
       {phase === "playing" && (
         <AppErrorBoundary>

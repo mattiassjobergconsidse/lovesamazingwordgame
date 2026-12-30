@@ -20,6 +20,17 @@
   justify-content: space-between;
   gap: var(--space-2);
 }
+.game-title-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+.game-title .game-quit {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  text-decoration: none;
+  border-radius: 50%;
+}
 .game-title .game-sound-toggle {
   flex: none;
   padding-inline: var(--space-2);
@@ -29,6 +40,7 @@
 /* Links that look like buttons need their label centred, unlike real buttons. */
 :is(.game-card, .game-offer, .game-result) a.button {
   display: inline-flex;
+  gap: var(--space-2);
   align-items: center;
   justify-content: center;
   font-weight: 700;
@@ -756,7 +768,11 @@
   }
 }
 @keyframes confetti-fall {
+  80% {
+    opacity: 1;
+  }
   to {
+    opacity: 0;
     transform: translateY(40rem) rotate(720deg);
   }
 }
@@ -832,5 +848,46 @@
   .memory-card:hover .memory-card-inner,
   .simon-pad[data-lit="true"] {
     transform: none;
+  }
+}
+
+/* A phone held sideways: the title makes way, so the whole game stays on screen. */
+@media (max-height: 30rem) {
+  .game-screen:has(.game-play) {
+    position: relative;
+  }
+  .game-screen:has(.game-play) > .game-title {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    z-index: 3;
+  }
+  .game-screen:has(.game-play) > .game-title > h1 {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .catch-area {
+    max-inline-size: clamp(9rem, (100svh - 5rem) * 5 / 6, 30rem);
+  }
+  .game-play > .simon-status,
+  .memory-message {
+    min-block-size: 1.5rem;
+    font-size: 1rem;
+  }
+  .simon-pads {
+    max-inline-size: clamp(9rem, 100svh - 8.5rem, 26rem);
+  }
+  .simon-shape {
+    font-size: 1.25rem;
+  }
+  .memory-board,
+  .memory-board[data-level="hard"] {
+    max-inline-size: clamp(12rem, (100svh - 7.5rem) * 5 / 4, 34rem);
+  }
+  .memory-board[data-level="medium"] {
+    max-inline-size: clamp(12rem, 100svh - 7.5rem, 30rem);
   }
 }

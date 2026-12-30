@@ -24,28 +24,23 @@
   font-weight: 700;
   flex: 1 1 auto;
 }
-.app-nav {
-  order: 3;
-  inline-size: 100%;
-}
 .app-nav ul {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--space-1);
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.app-nav a {
+.app-nav a,
+.app-settings-link {
   display: inline-flex;
   align-items: center;
   min-block-size: var(--tap-size);
-  padding-inline: var(--space-3);
   border-radius: var(--radius);
   color: var(--color-text);
   text-decoration: none;
 }
-.app-nav a[aria-current="page"] {
+:is(.app-nav a, .app-settings-link)[aria-current="page"] {
   background: var(--color-primary);
   color: var(--color-on-primary);
 }
@@ -80,14 +75,114 @@
   padding: var(--space-3);
 }
 @media (min-width: 40rem) {
-  .app-nav {
-    order: 0;
-    inline-size: auto;
+  .app-nav ul {
+    flex-wrap: wrap;
+  }
+  .app-nav a,
+  .app-settings-link {
+    padding-inline: var(--space-3);
+  }
+  .app-nav-icon,
+  .app-settings-icon {
+    display: none;
   }
   .app-title {
     flex: 0 0 auto;
   }
   .app-header-actions {
     margin-inline-start: auto;
+  }
+}
+/* Phones: one slim row on top and the navigation as a tab bar within reach of the thumb. */
+@media (max-width: 39.99rem) {
+  :root {
+    --tab-bar-size: calc(3.75rem + env(safe-area-inset-bottom));
+  }
+  body {
+    padding-block-end: var(--tab-bar-size);
+  }
+  .app-header {
+    flex-wrap: nowrap;
+    padding-block: var(--space-1);
+  }
+  .app-title {
+    line-height: 1.2;
+  }
+  /* Phones have no keyboard to look up shortcuts for; the ? key still works. */
+  .shortcut-help-button {
+    display: none;
+  }
+  .app-settings-link {
+    justify-content: center;
+    min-inline-size: var(--tap-size);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+  }
+  .app-settings-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .app-nav {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 4;
+    padding-block-end: env(safe-area-inset-bottom);
+    background: var(--color-surface);
+    border-block-start: 1px solid var(--color-border);
+  }
+  .app-nav ul {
+    gap: 0;
+  }
+  .app-nav li {
+    flex: 1 1 0;
+    min-inline-size: 0;
+  }
+  .app-nav a {
+    flex-direction: column;
+    justify-content: center;
+    inline-size: 100%;
+    block-size: 3.75rem;
+    font-size: 0.75rem;
+    line-height: 1.3;
+    border-radius: 0;
+  }
+  .app-nav-icon {
+    font-size: 1.375rem;
+  }
+  .active-set-bar {
+    flex-wrap: nowrap;
+    padding-block: var(--space-1);
+  }
+  .app-main {
+    padding-block: var(--space-2) var(--space-3);
+  }
+  /* Low specificity on purpose: screens with their own heading styles keep them. */
+  :where(.app-main) h1 {
+    margin-block: var(--space-1) var(--space-2);
+    font-size: 1.625rem;
+    line-height: 1.25;
+  }
+  :where(.app-main) h2 {
+    margin-block: var(--space-2) var(--space-1);
+    font-size: 1.25rem;
+  }
+}
+/*
+ * While a session or a game runs on a phone, held either way, it gets the whole
+ * screen. Both have their own Quit button.
+ */
+@media (max-width: 39.99rem), (max-height: 30rem) {
+  body:has(.session, .game-play, .game-countdown) {
+    --tab-bar-size: 0px;
+
+    .app-header,
+    .active-set-bar {
+      display: none;
+    }
   }
 }

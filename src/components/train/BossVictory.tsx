@@ -13,6 +13,9 @@ export function BossVictory({ mascot }: BossVictoryProps) {
 
   return (
     <section className="boss-victory" aria-labelledby="boss-victory-heading">
+      <span className="boss-victory-boom" aria-hidden="true">
+        💥
+      </span>
       <img
         className="boss-victory-art"
         src={MASCOT_IMAGES[mascot]}

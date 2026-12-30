@@ -159,17 +159,17 @@ Components never call IndexedDB directly. Errors from storage surface as a user-
 
 Hash routes:
 
-| Route                                                                       | Screen                                                                                                                                                                                                                                                                                        |
-| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `#/`                                                                        | Home (`HOME-1`, done): greeting, due and new words with a "Practise due words" button, hardest-words shortcut, four mode cards, daily goal (setting dailyGoal: 5, 10, 15, 20, 30 or 50 answers, default 10; older stored settings without it read as 10), streak, mastered and 7-day accuracy |
-| `#/sets`                                                                    | Set list: create, open, duplicate, delete, choose active                                                                                                                                                                                                                                      |
-| `#/sets/:id`                                                                | Set editor: name, language labels, word pairs table (add/edit/remove), import/export                                                                                                                                                                                                          |
-| `#/train`                                                                   | Mode picker (Flashcards, Quiz, Matching, Writing) for the active set                                                                                                                                                                                                                          |
-| `#/train/flashcards`, `#/train/quiz`, `#/train/matching`, `#/train/writing` | Training modes                                                                                                                                                                                                                                                                                |
-| `#/stats`                                                                   | Statistics for the active set                                                                                                                                                                                                                                                                 |
-| `#/settings`                                                                | UI language, theme, direction, session size, export/import all, reset                                                                                                                                                                                                                         |
+| Route                                                                       | Screen                                                                                                                                                                                                                                                                                                                                                            |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `#/`                                                                        | Home (`HOME-1`, done): greeting; a "Practise today" card with the daily goal ring, streak, due and new words, a "Practise now" button and shortcuts to the hardest words and last mistakes; all mode cards; daily goal (setting dailyGoal: 5, 10, 15, 20, 30 or 50 answers, default 10; older stored settings without it read as 10); mastered and 7-day accuracy |
+| `#/sets`                                                                    | Set list: create, open, duplicate, delete, choose active                                                                                                                                                                                                                                                                                                          |
+| `#/sets/:id`                                                                | Set editor: name, language labels, word pairs table (add/edit/remove), import/export                                                                                                                                                                                                                                                                              |
+| `#/train`                                                                   | Mode picker (Flashcards, Quiz, Matching, Writing) for the active set                                                                                                                                                                                                                                                                                              |
+| `#/train/flashcards`, `#/train/quiz`, `#/train/matching`, `#/train/writing` | Training modes                                                                                                                                                                                                                                                                                                                                                    |
+| `#/stats`                                                                   | Statistics for the active set                                                                                                                                                                                                                                                                                                                                     |
+| `#/settings`                                                                | UI language, theme, direction, session size, export/import all, reset                                                                                                                                                                                                                                                                                             |
 
-Global, always visible: a compact **active set bar** (set name, word count, "Change" button).
+Global, always visible: a compact **active set bar** (set name, word count, "Change" button). On phones it is hidden while a session or game runs.
 
 ## 6. Functional requirements
 
@@ -210,7 +210,7 @@ Global, always visible: a compact **active set bar** (set name, word count, "Cha
   must label which language is the prompt and which is the answer on every card. Exception: FR-TRN-10.
 - `FR-TRN-4` The **first** answer to each word in a session updates `WordProgress` through `applyResult` (see 7) and `DailyActivity`,
   and is persisted right away (closing the tab loses nothing). Re-queued repetitions (FR-TRN-7) do not change progress again.
-- `FR-TRN-5` Session end screen: score, time, words to review again, "Practise mistakes" (a new session with only the wrong ones), "Back to home".
+- `FR-TRN-5` Session end screen: one to three stars (three without a mistake or hint, two from 70 %; not for Speed Round, which has points), confetti for a perfect session or a new trophy, score, time, words to review again, "Practise mistakes" (a new session with only the wrong ones), "Back to home".
 - `FR-TRN-6` Users can leave a session at any time (Esc or a Quit button) without data loss. Never show a confirm dialog: progress is already saved after each answer.
 - `FR-TRN-7` Wrong answers during a session are re-queued once at the end of the same session (so the user sees them again).
 - `FR-TRN-8` A progress bar ("7 / 20") is always visible.
@@ -254,7 +254,7 @@ Design decision (made by the product owner's request for a recommendation): **tw
 
 - `FR-MT-1` A round shows up to 6 pairs (left column = language A terms, right column = language B terms, both columns shuffled independently).
   Direction is "random per card" here by random column order: for each round the column order may be swapped (A left / B left).
-- `FR-MT-2` User taps one item in a column, then one in the other. Correct match: both fade out/lock in green. Wrong: both shake red and deselect; counts as a mistake for those words.
+- `FR-MT-2` User taps one item in a column, then one in the other. Correct match: both turn green and pop away (with reduced motion they stay, green). Wrong: both shake red and deselect; counts as a mistake for those words.
   Drag-to-connect is NOT required (taps only, keyboard: arrow keys + Enter, or type the number/letter shown on each item).
 - `FR-MT-3` A session = several rounds until all session words are matched. Each word's first attempt in the round decides its SR result
   (first-try correct = correct, otherwise wrong).
@@ -361,6 +361,8 @@ Implement in this order. Each needs its own PR and must not break the "no backen
    Follows the shared session rules (FR-TRN) and eligibility rules (FR-ACT-1).
    There is no auto-advance: the user always continues with Next. When the round ends the answer is read aloud if auto-play is on (and the answer side
    has a voice language); a speaker button lets the user replay it.
+   - Decision 2026-12-30: instead of a gallows, the user's mascot hangs from six balloons and every wrong guess pops one. Solving the word lets it float; losing the last balloon makes it tumble.
+     The name "Hangman" stays, since children know the game. When the round ends the result replaces the keyboard, so Next is always in view.
 10. **Trophies** (`NH-10`, done): unlockable trophies shown on a trophy screen (locked ones shown greyed out with their requirement). Trophy state is
     stored locally (IndexedDB) and included in export/import. Rules are pure functions in `core/` computed from progress/activity. Suggested trophies:
     - First session completed.
@@ -369,7 +371,7 @@ Implement in this order. Each needs its own PR and must not break the "no backen
     - A perfect writing session (all correct).
     - Completing a session in each of the training modes (including Hangman).
     - 100 correct answers in total.
-      Unlocking shows a short celebration toast/animation. Final list and thresholds can be tuned in one constants file.
+      New trophies are celebrated on the session end screen (2026-12-30; a toast before that). Locked trophies that count days, words or answers show how far the user has come ("3 of 7"). Final list and thresholds can be tuned in one constants file.
 11. **Unlockable mini-games** (`NH-11`, done): three small, simple and fun games for a 10-year-old that are unlocked by getting **all answers correct**
     in a Writing, Multiple choice (quiz), Matching or Hangman session of at least 5 words (no hints, no "almost", no overrides needed to count; `MIN_WORDS_FOR_UNLOCK`). The games are (decision 2026-10-29, reworked 2026-12-30):
     1. **Mascot memory**: flip cards in 3D and find matching mascots (calm, thinking; arrow keys + Enter on keyboard). Easy (6 pairs), medium (8) or hard (10). Pairs in a row are celebrated.
@@ -386,6 +388,9 @@ Implement in this order. Each needs its own PR and must not break the "no backen
     - Game sounds are synthesised notes. They are on by default with a mute button in each game, stored in `localStorage` (`lovesamazingwordgame.gameMuted`) and independent of the answer sounds (NH-4).
     - Artwork is SVG and CSS using the `--game-*` tokens in `index.css`, plus the mascot images; nothing extra is downloaded.
     - Each game is a pure `core/` state machine with injected rng and time plus a thin UI, and offers a slower or no-timer variant without decorative animation under `prefers-reduced-motion`.
+    - **Daily goal** (decision 2026-12-30): reaching the daily goal of the active set also gives one play, once per local day, in any mode and with mistakes allowed. It is stored with the answer
+      that reaches the goal, so leaving the session does not lose it, and the end screen offers the games. While an earlier play is unused the reward waits, because plays do not add up. The date is kept in
+      `localStorage` (`lovesamazingwordgame.goalReward`). The home screen links to the games while a play is waiting.
     - Each unlock gives **one play** of a game; after playing, the games lock again until the next perfect session.
     - Playing is **optional**: after a perfect session the user is offered a choice of the unlocked games and can pick one or skip
       (a skipped unlock is kept until used or until the next perfect session, whichever comes first; unlocks do not accumulate).
@@ -431,6 +436,7 @@ Implement in this order. Each needs its own PR and must not break the "no backen
       - A word answered wrongly comes back until it is answered correctly (`retryUntilCorrect`). The first try is a Quiz question, a returning word is a Writing question, in language B (FR-TRN-10). Only first answers change progress (FR-TRN-4).
       - Health: 10 per word. A correct or assisted answer deals `floor(hp / remaining words)` damage, so the bar reaches 0 exactly when the last word is solved; a wrong answer heals 3 (capped at full health).
       - The boss is a random mascot other than the user's own. It reacts with a flinch (hit) or a grin (heal) and a polite status line; the user's own mascot keeps reacting through the NH-12 pools.
+      - The boss takes the hit when the verdict appears, with the damage shown as a number, and tumbles on the end screen (2026-12-30).
       - Completing a boss fight unlocks the "Boss slayer" trophy.
 16. **Speed Round mode** (`NH-16`, done): a 60-second sprint of quiz-style cards with a combo multiplier. The prompt is read aloud when a card shows if auto-play is on.
     - Words still come from the SR queue (FR-TRN-2); the first answer per word updates progress (FR-TRN-4). The timer is injected in `core/`, never read from the clock directly.
@@ -566,9 +572,12 @@ Lint rules enforce as much of this as possible; the rest is checked in review.
 - **Performance**: first load < 200 kB gzipped JS; interactions respond < 100 ms; no layout shift; no spinners for local data
   (read IndexedDB once at startup, keep it in memory/context, write through).
 - **Responsive**: mobile first (360 px wide up), touch targets >= 44 px, works in portrait and landscape; desktop uses keyboard shortcuts.
+- **Phones** (under 40rem wide, 2026-12-30): the main navigation is a tab bar at the bottom with an icon and a label per tab; settings are an icon in the header. While a session or a mini-game
+  runs, the header, active set bar and tab bar are hidden so the question gets the whole screen (also in landscape, under 30rem high); both have their own Quit button. The start panel and the result keep the navigation.
 - **Keyboard**: every training mode fully usable without a mouse; visible focus rings; shortcuts shown as small hints on buttons.
 - **Feedback**: instant, clear, never only colour (add icons/text for colour-blind users).
-- **Animations**: subtle, 150-250 ms, CSS only; honour `prefers-reduced-motion`.
+- **Animations**: subtle, 150-250 ms, CSS only; honour `prefers-reduced-motion`. Rewards may be bigger (2026-12-30): a correct answer makes the card hop with sparks, a wrong one shakes it, and
+  two or more correct answers in a row show a streak counter. They never delay the next card.
 - **Forgiving**: Undo for destructive actions where possible; confirm dialogs only for irreversible set deletion/reset; autosave everywhere (no "Save" bottom-of-page).
 - **Empty states**: friendly, with the next action ("Create your first set").
 - **Onboarding**: on first visit create a bundled example set (`src/data/example-sv-en.json`, ~20 words) and make it active, so the app is instantly usable. Written to IndexedDB through `storage/`.

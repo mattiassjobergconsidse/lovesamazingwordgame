@@ -255,6 +255,22 @@ describe("boss battle", () => {
     expect(screen.getByText("2 of 3 correct")).toBeVisible();
   });
 
+  it("NH-15: the hit lands while the answer is still on screen", async () => {
+    await seedBoss(HARD_THREE);
+    const user = userEvent.setup();
+    render(<App />);
+    await startBattle(user);
+    const { correct } = currentWord();
+
+    await user.click(
+      optionsList().getByRole("button", { name: new RegExp(`^${correct}`) }),
+    );
+
+    expect(screen.getByText("Direct hit!")).toBeVisible();
+    expect(healthText()).toBe("20 of 30 health left");
+    expect(currentWord().correct).toBe(correct);
+  });
+
   it("FR-TRN-10: a returning word is typed in language B even when its first question went B to A", async () => {
     await seedBoss(HARD_THREE, { directionMode: "BtoA" });
     const user = userEvent.setup();

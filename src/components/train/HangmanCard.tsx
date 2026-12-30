@@ -88,7 +88,7 @@ export function HangmanCard({
       </p>
       <p className="session-card-term">{terms.prompt}</p>
       <SpeakButton text={terms.prompt} lang={codes.prompt} autoPlay />
-      <HangmanFigure wrong={wrong.length} />
+      <HangmanFigure wrong={wrong.length} status={status} />
       <p className="session-card-label">
         {t("train.hangman.wordLabel", { lang: answerLanguage })}
       </p>
@@ -120,29 +120,33 @@ export function HangmanCard({
           count: MAX_WRONG_GUESSES - wrong.length,
         })}
       </p>
-      <ul className="hangman-keys" aria-label={t("train.hangman.keyboard")}>
-        {keyboardLetters(round.answer).map((letter) => {
-          const used = round.guessed.includes(letter);
-          const missed = wrong.includes(letter);
-          return (
-            <li key={letter}>
-              <button
-                type="button"
-                className="button hangman-key"
-                data-state={!used ? "idle" : missed ? "wrong" : "correct"}
-                aria-disabled={used || status !== "playing"}
-                onClick={() => {
-                  guess(letter);
-                }}
-              >
-                {letter}
-                {used && <span aria-hidden="true">{missed ? " ✗" : " ✓"}</span>}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      {status !== "playing" && (
+      {/* The result takes the place of the keyboard, so Next is always in view. */}
+      {status === "playing" ? (
+        <ul className="hangman-keys" aria-label={t("train.hangman.keyboard")}>
+          {keyboardLetters(round.answer).map((letter) => {
+            const used = round.guessed.includes(letter);
+            const missed = wrong.includes(letter);
+            return (
+              <li key={letter}>
+                <button
+                  type="button"
+                  className="button hangman-key"
+                  data-state={!used ? "idle" : missed ? "wrong" : "correct"}
+                  aria-disabled={used}
+                  onClick={() => {
+                    guess(letter);
+                  }}
+                >
+                  {letter}
+                  {used && (
+                    <span aria-hidden="true">{missed ? " ✗" : " ✓"}</span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
         <>
           <p
             className="writing-message"

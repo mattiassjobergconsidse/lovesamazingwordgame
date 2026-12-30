@@ -50,25 +50,62 @@ export function isPerfectSession(session: SessionState): boolean {
   );
 }
 
+/** How far the user has come towards a trophy that counts something. */
+export interface TrophyProgress {
+  /** Never more than {@link TrophyProgress.target}. */
+  readonly current: number;
+  readonly target: number;
+}
+
+/**
+ * Measures the trophies that are earned by counting: days, words or answers.
+ *
+ * @param rule The rule of the trophy.
+ * @param input Progress and activity of all sets.
+ * @returns `null` for trophies that are earned by one single event.
+ */
+export function trophyProgress(
+  rule: TrophyRule,
+  input: Pick<TrophyInput, "progress" | "activity" | "now">,
+): TrophyProgress | null {
+  const upTo = (count: number, target: number): TrophyProgress => ({
+    current: Math.min(count, target),
+    target,
+  });
+  switch (rule.kind) {
+    case "streak":
+      return upTo(practiceStreak(input.activity, input.now), rule.days);
+    case "mastered":
+      return upTo(
+        input.progress.filter((record) => record.box === MASTERED_BOX).length,
+        rule.words,
+      );
+    case "correctAnswers":
+      return upTo(
+        input.activity.reduce((sum, day) => sum + day.correct, 0),
+        rule.count,
+      );
+    case "firstSession":
+    case "perfectWriting":
+    case "modeSession":
+      return null;
+  }
+}
+
 function isRuleMet(rule: TrophyRule, input: TrophyInput): boolean {
   switch (rule.kind) {
     case "firstSession":
       return true;
-    case "streak":
-      return practiceStreak(input.activity, input.now) >= rule.days;
-    case "mastered":
-      return (
-        input.progress.filter((record) => record.box === MASTERED_BOX).length >=
-        rule.words
-      );
     case "perfectWriting":
       return input.event.mode === "writing" && input.event.perfect;
     case "modeSession":
       return input.event.mode === rule.mode;
-    case "correctAnswers":
-      return (
-        input.activity.reduce((sum, day) => sum + day.correct, 0) >= rule.count
-      );
+    case "streak":
+    case "mastered":
+    case "correctAnswers": {
+      const progress = trophyProgress(rule, input);
+      return progress !== null && progress.current >= progress.target;
+    }
   }
 }
 
