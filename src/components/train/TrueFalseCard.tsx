@@ -12,6 +12,7 @@ import {
   judgementForKey,
   judgementFromSwipe,
 } from "../../core/trueFalse";
+import { useVerdict } from "../../hooks/useVerdict";
 import { useI18n, type MessageKey } from "../../i18n";
 import { isModalOpen } from "../common/modalOpen";
 import { SpeakButton } from "../common/SpeakButton";
@@ -46,6 +47,7 @@ export function TrueFalseCard({
   direction,
   pool,
   rng,
+  onVerdict,
   onAnswer,
 }: ModeCardProps) {
   const { t } = useI18n();
@@ -78,6 +80,10 @@ export function TrueFalseCard({
       }
     },
     [judged],
+  );
+  useVerdict(
+    judged === null ? null : judgeProposal(proposal, judged),
+    onVerdict,
   );
 
   useEffect(() => {

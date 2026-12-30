@@ -1,3 +1,4 @@
+import { withGuessedVoices } from "../core/voiceLanguage";
 import type { Settings, WordPair, WordSet } from "../types";
 import exampleData from "../data/example-sv-en.json";
 import { SETTINGS_KEY, type WordGameDatabase } from "./db";
@@ -45,14 +46,14 @@ export async function seedFirstVisit(
       return false;
     }
     const example: ExampleData = exampleData;
-    const set: WordSet = {
+    const set: WordSet = withGuessedVoices({
       id: env.newId(),
       name: example.name,
       langA: example.langA,
       langB: example.langB,
       createdAt: env.now,
       updatedAt: env.now,
-    };
+    });
     // Offsetting createdAt by the index keeps the display order (pairs are sorted by it).
     const pairs = example.pairs.map((pair, index): WordPair => ({
       id: env.newId(),

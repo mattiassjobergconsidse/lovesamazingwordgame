@@ -9,6 +9,7 @@ import {
   wrongGuesses,
 } from "../../core/hangman";
 import { speechCodesFor } from "../../core/direction";
+import { useVerdict } from "../../hooks/useVerdict";
 import { useI18n } from "../../i18n";
 import { isModalOpen } from "../common/modalOpen";
 import { SpeakButton } from "../common/SpeakButton";
@@ -24,6 +25,7 @@ export function HangmanCard({
   set,
   direction,
   terms,
+  onVerdict,
   onAnswer,
 }: ModeCardProps) {
   const { t } = useI18n();
@@ -42,6 +44,10 @@ export function HangmanCard({
   const guess = useCallback((char: string) => {
     setRound((current) => guessLetter(current, char));
   }, []);
+  useVerdict(
+    status === "playing" ? null : status === "won" ? "correct" : "wrong",
+    onVerdict,
+  );
 
   const finish = useCallback(() => {
     if (finishedRef.current) {

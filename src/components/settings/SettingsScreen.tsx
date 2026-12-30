@@ -5,13 +5,14 @@ import { ResetPanel } from "../data/ResetPanel";
 import { FeedbackSettings } from "./FeedbackSettings";
 import { GoalSettings } from "./GoalSettings";
 import { MascotSettings } from "./MascotSettings";
+import { PracticeSettings } from "./PracticeSettings";
 import { SpeechSettings } from "./SpeechSettings";
 import { ThemeSelector } from "./ThemeSelector";
 import "./settings.css";
 
 /**
- * `#/settings`: backup, restore and reset of all data (FR-IO-1, FR-IO-2, FR-IO-4).
- * The preference controls of FR-SETT-1 are not part of this screen yet.
+ * `#/settings`: preferences (FR-SETT-1), and backup, restore and reset of all
+ * data (FR-IO-1, FR-IO-2, FR-IO-4).
  */
 export function SettingsScreen() {
   const { t } = useI18n();
@@ -21,6 +22,7 @@ export function SettingsScreen() {
       <h1 tabIndex={-1}>{t("nav.settings")}</h1>
       <ThemeSelector />
       <MascotSettings />
+      <PracticeSettings />
       <GoalSettings />
       <SpeechSettings />
       <FeedbackSettings />

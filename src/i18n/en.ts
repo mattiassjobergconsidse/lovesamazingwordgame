@@ -104,10 +104,21 @@ export const en = {
   "settings.theme.battle": "Battle",
   "settings.theme.ocean": "Ocean",
   "settings.theme.sunset": "Sunset",
+  "settings.practice.heading": "Practice",
+  "settings.practice.size": "Words per session",
+  "settings.practice.size.all": "All words",
+  "settings.practice.direction": "Language of the question",
+  "settings.practice.direction.random": "Mixed",
+  "settings.practice.direction.AtoB": "Always your own language",
+  "settings.practice.direction.BtoA": "Always the language you’re learning",
+  "settings.practice.direction.hint":
+    "Words you type or spell are always in the language you’re learning.",
+  "settings.practice.ignoreAccents":
+    "Accept answers with missing accents, like cafe for café",
   "settings.speech.heading": "Pronunciation",
   "settings.speech.autoPlay": "Read each word aloud when a card appears",
   "settings.speech.hint":
-    "Words are read with your device's voices. Pick a voice language for each set when you edit it.",
+    "Words are read with your device’s voices. The voice is chosen from the name of the language; you can change it when you edit a set.",
   "settings.feedback.heading": "Sounds and vibration",
   "settings.feedback.sound": "Play a short sound after each answer",
   "settings.feedback.haptics": "Vibrate briefly after each answer",
@@ -245,7 +256,7 @@ export const en = {
   "train.listening.noSpeech":
     "Listening needs speech, which this browser does not support.",
   "train.listening.noVoice":
-    "Listening needs a voice language for both languages of the set. Pick them in the set editor.",
+    "Listening needs a voice for both languages of the set. Pick them in the set editor. If a language is missing there, your device has no voice for it.",
   "train.listening.prompt": "Listen to the word ({lang})",
   "train.listening.editSet": "Open the set editor",
   "train.listening.replay": "Hear it again",

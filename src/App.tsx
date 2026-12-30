@@ -1,4 +1,6 @@
 import type { MouseEvent } from "react";
+// First, so the styles of every screen can build on the shared ones.
+import "./components/common/common.css";
 import { AppErrorBoundary } from "./components/common/AppErrorBoundary";
 import { DatabaseProvider } from "./components/common/DatabaseProvider";
 import { LibraryProvider } from "./components/common/LibraryProvider";

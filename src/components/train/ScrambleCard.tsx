@@ -15,6 +15,7 @@ import {
 import { speechCodesFor } from "../../core/direction";
 import { useSettings } from "../../hooks/useSettings";
 import { useSpeech } from "../../hooks/useSpeech";
+import { useVerdict } from "../../hooks/useVerdict";
 import { useI18n } from "../../i18n";
 import { isModalOpen } from "../common/modalOpen";
 import { SpeakButton } from "../common/SpeakButton";
@@ -30,6 +31,7 @@ export function ScrambleCard({
   direction,
   terms,
   rng,
+  onVerdict,
   onAnswer,
 }: ModeCardProps) {
   const { t } = useI18n();
@@ -51,6 +53,7 @@ export function ScrambleCard({
   const speechEnabled = settings.speechEnabled;
   const answerText = terms.answer;
   const answerCode = codes.answer;
+  useVerdict(result, onVerdict);
 
   const finish = useCallback(() => {
     if (finishedRef.current || result === null) {

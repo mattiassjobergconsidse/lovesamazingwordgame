@@ -16,6 +16,7 @@ import { buildQuizQuestion } from "../../core/quiz";
 import { useListeningAudio } from "../../hooks/useListeningAudio";
 import { useSettings } from "../../hooks/useSettings";
 import { useSpeech } from "../../hooks/useSpeech";
+import { useVerdict } from "../../hooks/useVerdict";
 import { useI18n } from "../../i18n";
 import type { AnswerResult } from "../../types";
 import { isModalOpen, isTypingTarget } from "../common/modalOpen";
@@ -67,6 +68,7 @@ export function ListeningCard({
   pool,
   card,
   rng,
+  onVerdict,
   onAnswer,
 }: ModeCardProps) {
   const { t } = useI18n();
@@ -127,6 +129,7 @@ export function ListeningCard({
     },
     [settle, question.options.length, question.correctIndex],
   );
+  useVerdict(outcome?.result ?? null, onVerdict);
 
   const finish = useCallback(() => {
     if (finishedRef.current || outcome === null) {

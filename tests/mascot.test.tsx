@@ -322,6 +322,22 @@ describe("talking mascot in a session", () => {
     expect(pool("volt", "streak")).toContain(await bubbleText());
   });
 
+  it("NH-12: reacts while the verdict is on screen and leaves with the word", async () => {
+    window.location.hash = "#/train/writing";
+    await seedWeek(5, { mascot: "luna" });
+    const user = userEvent.setup();
+    render(<App />);
+    await start(user);
+
+    await user.keyboard("zzzzz{Enter}");
+
+    // Still on the same word: the comment belongs to this answer.
+    expect(screen.getByText("Not quite")).toBeVisible();
+    expect(pool("luna", "wrong")).toContain(await bubbleText());
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(document.querySelector(".mascot-bubble")).toBeNull();
+  });
+
   it("NH-12: a wrong answer breaks the streak", async () => {
     await seedWeek(6, { mascot: "volt" });
     const user = userEvent.setup();

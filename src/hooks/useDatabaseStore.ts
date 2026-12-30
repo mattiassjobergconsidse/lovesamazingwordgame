@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { isIndexedDbAvailable, openAppDb } from "../storage/db";
 import type { WordGameDatabase } from "../storage/db";
 import { seedFirstVisit } from "../storage/exampleSeed";
+import { fillMissingVoices } from "../storage/voiceBackfill";
 import type { DatabaseStore, StorageErrorKind } from "./databaseContext";
 import { createInitialSettings } from "./initialSettings";
 
@@ -42,6 +43,10 @@ export function useDatabaseStore(): DatabaseStore {
         await seedFirstVisit(opened, createInitialSettings(), {
           now: Date.now(),
           newId: () => crypto.randomUUID(),
+        });
+        await fillMissingVoices(opened).catch((error: unknown) => {
+          // Voices are a convenience and can be picked by hand; the app must still open.
+          console.error("Failed to add voices to older sets", error);
         });
         if (!abort.signal.aborted) {
           setDb(opened);

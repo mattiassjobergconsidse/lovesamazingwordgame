@@ -185,6 +185,9 @@
   padding: 0;
   list-style: none;
 }
+.hangman-card .icon-button {
+  align-self: center;
+}
 /* A little air between the replay speaker and the Next button below it. */
 .scramble-card .icon-button + .button {
   margin-block-start: var(--space-2);

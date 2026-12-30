@@ -1,6 +1,6 @@
 import type { MascotId } from "../types";
 
-/** Every selectable mascot in display order (NH-12). The art lives in `/docs/mascots`. */
+/** Every selectable mascot in display order (NH-12). The original art lives in `/docs/mascots`. */
 export const MASCOT_IDS = [
   "volt",
   "pyro",

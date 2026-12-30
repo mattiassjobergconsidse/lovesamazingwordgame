@@ -14,6 +14,7 @@ import {
 import { acceptedAnswers, speechCodesFor } from "../../core/direction";
 import { resolveWritingResult } from "../../core/writingResult";
 import { useSettings } from "../../hooks/useSettings";
+import { useVerdict } from "../../hooks/useVerdict";
 import { useI18n } from "../../i18n";
 import type { AnswerResult } from "../../types";
 import { SpeakButton } from "../common/SpeakButton";
@@ -37,6 +38,7 @@ export function WritingCard({
   set,
   direction,
   terms,
+  onVerdict,
   onAnswer,
 }: ModeCardProps) {
   const { t } = useI18n();
@@ -70,6 +72,7 @@ export function WritingCard({
       window.clearTimeout(timer);
     };
   }, [checked, onAnswer]);
+  useVerdict(checked?.result ?? null, onVerdict);
 
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();

@@ -36,6 +36,10 @@ describe("seedFirstVisit", () => {
     expect(seeded).toBe(true);
     const library = await loadLibrary(db);
     expect(library.sets).toHaveLength(1);
+    expect(library.sets[0]).toMatchObject({
+      langACode: "sv-SE",
+      langBCode: "en-GB",
+    });
     expect(library.pairs).toHaveLength(20);
     expect(library.pairs[0]).toMatchObject({ a: "hund", b: "dog" });
     expect(library.pairs.map((pair) => pair.setId)).toEqual(

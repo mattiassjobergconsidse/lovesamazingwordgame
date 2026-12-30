@@ -1,18 +1,22 @@
-import amberUrl from "../../../docs/mascots/amber.png";
-import drakeUrl from "../../../docs/mascots/drake.png";
-import golemUrl from "../../../docs/mascots/golem.png";
-import jellyUrl from "../../../docs/mascots/jelly.png";
-import lunaUrl from "../../../docs/mascots/luna.png";
-import pyroUrl from "../../../docs/mascots/pyro.png";
-import raptorUrl from "../../../docs/mascots/raptor.png";
-import scoutUrl from "../../../docs/mascots/scout.png";
-import shadowUrl from "../../../docs/mascots/shadow.png";
-import sproutUrl from "../../../docs/mascots/sprout.png";
-import twinkleUrl from "../../../docs/mascots/twinkle.png";
-import voltUrl from "../../../docs/mascots/volt.png";
+import amberUrl from "../../assets/mascots/amber.webp";
+import drakeUrl from "../../assets/mascots/drake.webp";
+import golemUrl from "../../assets/mascots/golem.webp";
+import jellyUrl from "../../assets/mascots/jelly.webp";
+import lunaUrl from "../../assets/mascots/luna.webp";
+import pyroUrl from "../../assets/mascots/pyro.webp";
+import raptorUrl from "../../assets/mascots/raptor.webp";
+import scoutUrl from "../../assets/mascots/scout.webp";
+import shadowUrl from "../../assets/mascots/shadow.webp";
+import sproutUrl from "../../assets/mascots/sprout.webp";
+import twinkleUrl from "../../assets/mascots/twinkle.webp";
+import voltUrl from "../../assets/mascots/volt.webp";
 import type { MascotId } from "../../types";
 
-/** Artwork of each mascot, imported as modules so Vite fingerprints and bundles it (FR-BP-3). */
+/**
+ * Artwork of each mascot, imported as modules so Vite fingerprints and bundles it (FR-BP-3).
+ * 384 px WebP copies of the originals in `docs/mascots`: three times the largest size
+ * on screen, and small enough to be downloaded for offline use.
+ */
 export const MASCOT_IMAGES: Readonly<Record<MascotId, string>> = {
   volt: voltUrl,
   pyro: pyroUrl,

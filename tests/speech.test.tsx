@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/App";
 import { openAppDb } from "../src/storage/db";
 import { loadSettings } from "../src/storage/settingsRepo";
+import { VOICES_FILLED_KEY } from "../src/storage/voiceBackfill";
 import { deleteAppDatabase, makeSet, makeSettings } from "./factories";
 import { readLibrary, seedDatabase, setWithPairs } from "./seed";
 
@@ -133,6 +134,8 @@ describe("pronunciation", () => {
 
   it("NH-2: hides the speaker button for a set without a voice language", async () => {
     stubSpeech();
+    // The user has removed the voice; automatic voices are only filled in once.
+    localStorage.setItem(VOICES_FILLED_KEY, "true");
     const { set, pairs } = setWithPairs("Week 1", [["hund", "dog"]]);
     await seedDatabase({
       sets: [set],
@@ -145,6 +148,44 @@ describe("pronunciation", () => {
     await screen.findByRole("button", { name: "Show answer" });
 
     expect(screen.queryByRole("button", { name: /^Listen to/u })).toBeNull();
+  });
+
+  it("NH-2: an older set without voices gets them from its language names", async () => {
+    const speak = stubSpeech();
+    const { set, pairs } = setWithPairs("Week 1", [["hund", "dog"]]);
+    await seedDatabase({
+      sets: [set],
+      pairs,
+      settings: makeSettings({ activeSetId: set.id, directionMode: "AtoB" }),
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Start" }));
+
+    await user.click(
+      await screen.findByRole("button", { name: "Listen to hund" }),
+    );
+
+    expect(speak).toHaveBeenCalledWith(
+      expect.objectContaining({
+        lang: "sv-SE",
+        voice: expect.objectContaining({ lang: "sv-SE" }) as unknown,
+      }),
+    );
+  });
+
+  it("NH-2: hides the speaker button when the device has no voice for the language", async () => {
+    stubSpeech();
+    vi.spyOn(window.speechSynthesis, "getVoices").mockReturnValue([
+      { lang: "en-GB" } as SpeechSynthesisVoice,
+    ]);
+    await seedWithVoices();
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Start" }));
+    await screen.findByRole("button", { name: "Show answer" });
+
+    expect(screen.queryByRole("button", { name: "Listen to hund" })).toBeNull();
   });
 
   it("NH-2: the settings screen turns auto-play on and stores it", async () => {

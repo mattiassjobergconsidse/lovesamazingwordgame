@@ -282,6 +282,7 @@ Design decision (made by the product owner's request for a recommendation): **tw
 - `FR-I18N-2` Dictionaries in `src/i18n/sv.ts` and `en.ts` with typed keys (the compiler fails if a key is missing in one). No i18n library.
   Pluralisation and number formatting via `Intl` APIs. Set/pair content is never translated (it is user data).
 - `FR-SETT-1` Settings: UI language, theme (light/dark/system), direction mode (random / A->B / B->A), session size, ignore accents (off by default), speech on/off.
+  Session size, direction mode and ignore accents are in the "Practice" section of the settings screen (2026-12-30).
 - `FR-THEME-1` (must-have) The user can choose **Light**, **Dark** or **System** (follows `prefers-color-scheme`, default). The choice is
   persisted in `Settings.theme` and applied on startup before first paint (a small inline script in `index.html` sets `data-theme`
   on `<html>` from the `localStorage` mirror described in section 3, to avoid a flash of the wrong theme).
@@ -342,7 +343,10 @@ Implement in this order. Each needs its own PR and must not break the "no backen
    Ask before adding `vite-plugin-pwa`; a hand-written service worker is the default. AC: Lighthouse PWA installable; works in airplane mode after first load.
 2. **Pronunciation** (`NH-2`, done): speaker button on cards using the Web Speech API (`speechSynthesis`). Voice language is taken from a BCP-47 tag
    stored on the set (`langACode`, `langBCode`, already in the schema; picked from a dropdown of available voices).
-   Wrap in `storage/speech.ts`; hide the button if unsupported. Optional auto-play when a card shows, including the answer when a flashcard is flipped.
+   The voice is filled in from the language name (`core/voiceLanguage.ts`, approved 2026-12-30) when a set is created, imported or its language is renamed,
+   and once per browser for older sets without one. A voice the user picked, or removed, is never changed. If the device lacks the region, another voice of
+   the same language is used.
+   Wrap in `storage/speech.ts`; hide the button if unsupported or if the device has no voice for the language. Optional auto-play when a card shows, including the answer when a flashcard is flipped.
 3. **Theme polish** (`NH-3`, done): light/dark selection itself is a must-have (`FR-THEME-*`); this item is extra polish only (smooth colour transitions, additional accent colour choices, delivered as the extra Ocean and Sunset palettes so no settings-format change is needed).
 4. **Sounds and haptics** (`NH-4`, done): short correct/wrong sounds (generated with WebAudio, no files) and `navigator.vibrate` on mobile; off by default, setting to enable.
 5. **Share a set via link** (`NH-5`, done): encode a small set as compressed base64 in the URL hash so it can be sent to a friend; import dialog on open. No server.
@@ -388,12 +392,14 @@ Implement in this order. Each needs its own PR and must not break the "no backen
     - Games are short (about 1-2 minutes), need no backend, work with touch and keyboard, and are not tied to the word data.
     - Unlock state is stored locally; the unlock rule is a pure function in `core/` with unit tests.
 12. **Selectable and talkative mascots** (`NH-12`, done): the user can choose which mascot is used, and mascots stand out more wherever they are shown.
-    - **Choice**: a mascot picker in Settings with a preview of each mascot from the pool in `/docs/mascots` (Volt, Pyro, Luna, Scout, Twinkle, Shadow, Sprout, Raptor, Jelly, Golem, Drake, Amber).
-      The mascot PNGs are imported as modules (FR-BP-3). The choice is persisted in settings; adding it changes the settings format, so keep the field optional with a default (Volt) so older stored settings still load.
+    - **Choice**: a mascot picker in Settings with a preview of each mascot from the pool (originals in `/docs/mascots`, 384 px WebP copies for the app in `src/assets/mascots`: Volt, Pyro, Luna, Scout, Twinkle, Shadow, Sprout, Raptor, Jelly, Golem, Drake, Amber).
+      The images are imported as modules (FR-BP-3) and together stay under 500 kB, because all of them are downloaded for offline use. The choice is persisted in settings; adding it changes the settings format, so keep the field optional with a default (Volt) so older stored settings still load.
     - **Talk bubbles**: wherever the mascot is shown (home greeting, mode picker, training modes, session end screen, trophies) it "says" things in a speech bubble
       next to it, and is drawn larger and with a small idle/reaction animation so it stands out.
     - **Reactions**: the mascot reacts to correct/wrong answers, streaks, trophies, the home greeting and mode selection. Each event type has a pool of 3-5 phrases
       per mascot (`sv` and `en`) in one constants file; one is picked at random (injected rng) each time, and each mascot has its own personality/phrases.
+    - **Timing** (2026-12-30): the mascot, the tone and the vibration (NH-4) react when the verdict of a card appears, not when the next card starts. Comments on a wrong
+      answer leave together with the card. Flashcards have no separate verdict and react to the user's own grade.
     - **Optional and non-intrusive**: a setting turns the talk bubbles/reactions off. Bubbles never block the UI or interfere with training, appear in a corner,
       fade out after a few seconds, are announced politely to screen readers (`aria-live="polite"`) without stealing focus, and respect `prefers-reduced-motion`.
     - Bubble text uses i18n dictionaries; the pure phrase-picking logic lives in `core/` with unit tests.
@@ -406,6 +412,7 @@ Implement in this order. Each needs its own PR and must not break the "no backen
     - Shuffle is pure in `core/` with injected rng and never returns the original order when the answer has 2+ distinct letters.
     - Follows FR-TRN and FR-ACT-1 (minimum 1 word). Needs no schema change.
 14. **Listening mode** (`NH-14`, done): the app speaks the prompt-side term (via `storage/speech.ts`, NH-2) and the user picks its translation in the other language (Quiz-style options) or types it. Only the spoken (prompt) side needs a voice language. After an answer the correct answer is read aloud automatically (when the answer side has a voice language); a correct answer moves on when the speech ends, so there is no separate speaker button.
+    - A language the device has no voice for counts as having no voice language.
     - The spoken term is the prompt side; it is spoken on every card regardless of the auto-play setting. Its text is shown only after answering (or via "Show the word", which counts as help).
     - Only available when speech is supported and the set has a voice language code for every direction that can occur (both with random direction, only the answer side when the direction is forced); otherwise the mode button is disabled with a clear message.
     - Typing always asks for language B (FR-TRN-10). If language A was spoken the user types its translation; if language B was spoken it is a dictation

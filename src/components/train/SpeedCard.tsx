@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useState } from "react";
 import { buildQuizQuestion } from "../../core/quiz";
 import { speechCodesFor } from "../../core/direction";
+import { useVerdict } from "../../hooks/useVerdict";
 import { useI18n } from "../../i18n";
 import { isModalOpen } from "../common/modalOpen";
 import { SpeakButton } from "../common/SpeakButton";
@@ -20,6 +21,7 @@ export function SpeedCard({
   direction,
   pool,
   rng,
+  onVerdict,
   onAnswer,
 }: ModeCardProps) {
   const { t } = useI18n();
@@ -41,6 +43,14 @@ export function SpeedCard({
       }
     },
     [chosen, question.options.length],
+  );
+  useVerdict(
+    chosen === null
+      ? null
+      : chosen === question.correctIndex
+        ? "correct"
+        : "wrong",
+    onVerdict,
   );
 
   useEffect(() => {

@@ -5,6 +5,7 @@ import {
 import { isSpeechSupported } from "../storage/speech";
 import type { WordSet } from "../types";
 import { useSettings } from "./useSettings";
+import { useSpeakable } from "./useSpeakable";
 
 /**
  * Whether Listening mode (NH-14) can be used with `set` in this browser.
@@ -15,8 +16,13 @@ export function useListeningAvailability(
   set: Pick<WordSet, "langACode" | "langBCode"> | null,
 ): ListeningAvailability {
   const { settings } = useSettings();
+  const canSpeak = useSpeakable();
+  const { langACode, langBCode } = set ?? {};
   return listeningAvailability(
-    set ?? {},
+    {
+      ...(canSpeak(langACode) ? { langACode } : {}),
+      ...(canSpeak(langBCode) ? { langBCode } : {}),
+    },
     settings.directionMode,
     isSpeechSupported(),
   );

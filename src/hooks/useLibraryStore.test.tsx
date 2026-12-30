@@ -11,6 +11,7 @@ import {
 } from "../../tests/factories";
 import { readLibrary, seedDatabase, setWithPairs } from "../../tests/seed";
 import { useDatabase } from "./useDatabase";
+import { VOICES_FILLED_KEY } from "../storage/voiceBackfill";
 import { useLibrary } from "./useLibrary";
 import { useSettings } from "./useSettings";
 
@@ -81,6 +82,8 @@ describe("useLibraryStore sets", () => {
   });
 
   it("NH-6: sets and clears speech languages on one set only", async () => {
+    // Older sets have already been given voices, so these stay without one.
+    localStorage.setItem(VOICES_FILLED_KEY, "true");
     const first = setWithPairs("Week 1", [["hus", "house"]]);
     const second = setWithPairs("Week 2", [["bil", "car"]]);
     await seedDatabase({
@@ -114,6 +117,38 @@ describe("useLibraryStore sets", () => {
     expect(updated?.langACode).toBeUndefined();
     expect(updated?.langBCode).toBe("en-GB");
     expect(untouched?.langBCode).toBeUndefined();
+  });
+
+  it("NH-2: a new set gets voices from its language names, and a renamed language gets a new one", async () => {
+    await seedDatabase({});
+    const { result } = await renderLibrary();
+    const fields = { name: "Week 1", langA: "Svenska", langB: "Engelska" };
+    act(() => {
+      result.current.library.createSet(fields);
+    });
+    const [created] = result.current.library.sets;
+    expect(created).toMatchObject({ langACode: "sv-SE", langBCode: "en-GB" });
+    const id = created?.id ?? "";
+
+    act(() => {
+      result.current.library.updateSpeechLanguages(id, {
+        langACode: "sv-FI",
+        langBCode: "en-GB",
+      });
+    });
+    act(() => {
+      result.current.library.updateSet(id, {
+        ...fields,
+        langA: "Finlandssvenska",
+        langB: "Spanska",
+      });
+    });
+
+    // The voice picked by hand stays; the automatic one follows the name.
+    expect(result.current.library.sets[0]).toMatchObject({
+      langACode: "sv-FI",
+      langBCode: "es-ES",
+    });
   });
 
   it("FR-SET-3: deleting the active set clears the active set id", async () => {

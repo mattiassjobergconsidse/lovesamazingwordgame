@@ -10,11 +10,10 @@ import { AppErrorBoundary } from "../common/AppErrorBoundary";
 import { Mascot } from "../common/Mascot";
 import { GameOffer } from "../games/GameOffer";
 import { isModalOpen } from "../common/modalOpen";
-import { useAnswerFeedback } from "../../hooks/useAnswerFeedback";
 import { useActiveSet } from "../../hooks/useActiveSet";
+import { useCardReactions } from "../../hooks/useCardReactions";
 import { useBossPool } from "../../hooks/useBossPool";
 import { useGameUnlockOffer } from "../../hooks/useGameUnlockOffer";
-import { useMascotReactions } from "../../hooks/useMascotReactions";
 import { useMascotSpeech } from "../../hooks/useMascotSpeech";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { useSettings } from "../../hooks/useSettings";
@@ -163,10 +162,10 @@ function ActiveSession({
     isBoss ? BOSS_OPTIONS : undefined,
   );
   const [bossMascot] = useState(() => pickBossMascot(settings.mascot, rng));
-  const giveFeedback = useAnswerFeedback();
   const speech = useMascotSpeech();
   const { say, clear } = speech;
-  const reactToResult = useMascotReactions(speech);
+  const reactions = useCardReactions(speech);
+  const { reset: resetReactions } = reactions;
   useTrophyCelebration(view, mode, ({ perfect, unlockedCount }) => {
     say(
       unlockedCount > 0 ? "trophy" : perfect ? "sessionPerfect" : "sessionDone",
@@ -182,9 +181,10 @@ function ActiveSession({
     if (view.status === "idle") {
       say("modeSelect");
     } else if (view.status === "running") {
+      resetReactions();
       clear();
     }
-  }, [view.status, say, clear]);
+  }, [view.status, say, clear, resetReactions]);
 
   useEffect(() => {
     // Keyboard and screen reader users land on the new phase's heading.
@@ -287,6 +287,7 @@ function ActiveSession({
   }
 
   const { answered, total } = sessionProgress(view.session);
+  const { position } = view.session;
   const direction = cardDirection(mode, card.isRepeat, view.direction);
   const terms = termsFor(card.pair, direction);
   return (
@@ -347,8 +348,7 @@ function ActiveSession({
               )}
               rng={rng}
               onComplete={(results) => {
-                giveFeedback(results.values());
-                reactToResult(results.values());
+                reactions.onRound(results);
                 answerRound(results);
               }}
             />
@@ -360,9 +360,15 @@ function ActiveSession({
               terms,
               pool,
               rng,
+              onVerdict: (result) => {
+                reactions.onVerdict(position, result);
+              },
               onAnswer: (result, options) => {
-                giveFeedback(result);
-                reactToResult(result);
+                reactions.onAnswer(
+                  position,
+                  result,
+                  options?.overridden === true,
+                );
                 answer(result, options);
               },
             })

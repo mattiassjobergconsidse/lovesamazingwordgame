@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/App";
+import { TONES } from "../src/core/feedback";
 import { openAppDb } from "../src/storage/db";
 import { loadSettings } from "../src/storage/settingsRepo";
 import { deleteAppDatabase, makeSettings } from "./factories";
@@ -91,6 +92,43 @@ describe("answer feedback", () => {
 
     expect(oscillator.start).toHaveBeenCalled();
     expect(vibrate).toHaveBeenCalledWith([60, 40, 60]);
+  });
+
+  it.each([
+    ["writing", "zzz{Enter}"],
+    ["hangman", "zxqwvk"],
+  ])(
+    "NH-4: in %s the tone comes with the verdict, once",
+    async (mode, wrongAnswer) => {
+      window.location.hash = `#/train/${mode}`;
+      stubFeedbackApis();
+      await seedWithFeedback({ soundEnabled: true });
+      const user = userEvent.setup();
+      render(<App />);
+      await user.click(await screen.findByRole("button", { name: "Start" }));
+
+      await user.keyboard(wrongAnswer);
+      const next = await screen.findByRole("button", { name: "Next" });
+      expect(oscillator.start).toHaveBeenCalledTimes(1);
+      await user.click(next);
+
+      expect(oscillator.start).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("NH-4: “I was right” gives the tone of a correct answer after all", async () => {
+    window.location.hash = "#/train/writing";
+    stubFeedbackApis();
+    await seedWithFeedback({ soundEnabled: true });
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Start" }));
+    await user.keyboard("zzz{Enter}");
+    expect(oscillator.frequency.value).toBe(TONES.wrong.frequency);
+
+    await user.click(screen.getByRole("button", { name: "I was right" }));
+
+    expect(oscillator.frequency.value).toBe(TONES.correct.frequency);
   });
 
   it("NH-4: the settings screen switches sound and vibration on and stores them", async () => {

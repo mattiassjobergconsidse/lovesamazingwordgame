@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { App } from "../src/App";
+import { VOICES_FILLED_KEY } from "../src/storage/voiceBackfill";
 import { deleteAppDatabase, makeSettings } from "./factories";
 import { readLibrary, seedDatabase, setWithPairs } from "./seed";
 
@@ -96,6 +97,8 @@ describe("listening mode", () => {
 
   it("NH-14: the mode card is disabled with a message when the set has no voice language", async () => {
     stubSpeech();
+    // The user has removed the voice; automatic voices are only filled in once.
+    localStorage.setItem(VOICES_FILLED_KEY, "true");
     window.location.hash = "#/train";
     await seedWords(WORDS, { langBCode: "en-GB" });
     render(<App />);
@@ -104,7 +107,7 @@ describe("listening mode", () => {
 
     expect(card).toBeDisabled();
     expect(
-      screen.getByText(/Listening needs a voice language for both languages/),
+      screen.getByText(/Listening needs a voice for both languages/),
     ).toBeVisible();
   });
 

@@ -1,6 +1,8 @@
 import type {
   DailyGoal,
+  DirectionMode,
   ResolvedTheme,
+  SessionSize,
   Settings,
   Theme,
   UiLanguage,
@@ -23,6 +25,31 @@ export const THEMES = [
   "ocean",
   "sunset",
 ] as const satisfies readonly Theme[];
+
+/** Selectable session sizes in display order (FR-TRN-2). */
+export const SESSION_SIZES = [
+  10,
+  20,
+  50,
+  "all",
+] as const satisfies readonly SessionSize[];
+
+/** Selectable direction modes in display order (FR-TRN-3). */
+export const DIRECTION_MODES = [
+  "random",
+  "AtoB",
+  "BtoA",
+] as const satisfies readonly DirectionMode[];
+
+/** Type guard for {@link SessionSize}. */
+export function isSessionSize(value: unknown): value is SessionSize {
+  return SESSION_SIZES.some((size) => size === value);
+}
+
+/** Type guard for {@link DirectionMode}. */
+export function isDirectionMode(value: unknown): value is DirectionMode {
+  return DIRECTION_MODES.some((mode) => mode === value);
+}
 
 /** Selectable daily goals in display order. */
 export const DAILY_GOALS = [
@@ -121,13 +148,8 @@ export function parseSettings(value: unknown): Settings | null {
     !isUiLanguage(uiLanguage) ||
     !isTheme(theme) ||
     (activeSetId !== null && typeof activeSetId !== "string") ||
-    (directionMode !== "random" &&
-      directionMode !== "AtoB" &&
-      directionMode !== "BtoA") ||
-    (sessionSize !== 10 &&
-      sessionSize !== 20 &&
-      sessionSize !== 50 &&
-      sessionSize !== "all") ||
+    !isDirectionMode(directionMode) ||
+    !isSessionSize(sessionSize) ||
     typeof ignoreAccents !== "boolean" ||
     typeof speechEnabled !== "boolean" ||
     typeof soundEnabled !== "boolean" ||

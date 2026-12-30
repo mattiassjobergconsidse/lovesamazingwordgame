@@ -1,5 +1,6 @@
 import { useEffect, type MouseEvent } from "react";
 import { useSettings } from "../../hooks/useSettings";
+import { useSpeakable } from "../../hooks/useSpeakable";
 import { useSpeech } from "../../hooks/useSpeech";
 import { useI18n } from "../../i18n";
 
@@ -13,7 +14,7 @@ interface SpeakButtonProps {
 
 /**
  * Speaker button that reads `text` aloud. Renders nothing when the browser has no
- * speech support or the set has no voice language. Speech stops when the card goes away.
+ * speech support, the set has no voice language or the device has no such voice. Speech stops when the card goes away.
  */
 export function SpeakButton({
   text,
@@ -23,7 +24,9 @@ export function SpeakButton({
   const { t } = useI18n();
   const { settings } = useSettings();
   const { supported, speak, stop } = useSpeech();
-  const playOnShow = supported && autoPlay && settings.speechEnabled;
+  const speakable = useSpeakable()(lang);
+  const playOnShow =
+    supported && speakable && autoPlay && settings.speechEnabled;
 
   useEffect(() => {
     if (playOnShow && lang !== undefined) {
@@ -34,7 +37,7 @@ export function SpeakButton({
     };
   }, [playOnShow, text, lang, speak, stop]);
 
-  if (!supported || lang === undefined) {
+  if (!supported || !speakable || lang === undefined) {
     return null;
   }
 

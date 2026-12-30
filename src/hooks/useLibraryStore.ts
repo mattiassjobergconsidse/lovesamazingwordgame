@@ -12,6 +12,7 @@ import {
   validateSetFields,
   type SetFields,
 } from "../core/setValidation";
+import { voiceAfterRename, withGuessedVoices } from "../core/voiceLanguage";
 import { applyResult, createProgress } from "../core/spacedRepetition";
 import {
   evaluateTrophies,
@@ -71,6 +72,26 @@ function buildPair(
     ...(termsB.alternatives.length > 0 ? { altB: termsB.alternatives } : {}),
     createdAt: now,
     updatedAt: now,
+  };
+}
+
+/** Replaces the voices of a set. Keys are left out, not set to `undefined`, when there is no voice. */
+function withVoices(
+  set: WordSet,
+  codes: {
+    readonly langACode: string | undefined;
+    readonly langBCode: string | undefined;
+  },
+): WordSet {
+  return {
+    id: set.id,
+    name: set.name,
+    langA: set.langA,
+    langB: set.langB,
+    ...(codes.langACode === undefined ? {} : { langACode: codes.langACode }),
+    ...(codes.langBCode === undefined ? {} : { langBCode: codes.langBCode }),
+    createdAt: set.createdAt,
+    updatedAt: set.updatedAt,
   };
 }
 
@@ -169,12 +190,12 @@ export function useLibraryStore(): Library {
         return { ok: false, errors };
       }
       const now = Date.now();
-      const set: WordSet = {
+      const set = withGuessedVoices({
         id: crypto.randomUUID(),
         ...normalized,
         createdAt: now,
         updatedAt: now,
-      };
+      });
       commit({ ...current, sets: [...current.sets, set] });
       persist((database) => putSet(database, set));
       return { ok: true, set };
@@ -194,11 +215,21 @@ export function useLibraryStore(): Library {
       if (existing === undefined || Object.keys(errors).length > 0) {
         return { ok: false, errors };
       }
-      const set: WordSet = {
-        ...existing,
-        ...normalized,
-        updatedAt: Date.now(),
-      };
+      const set = withVoices(
+        { ...existing, ...normalized, updatedAt: Date.now() },
+        {
+          langACode: voiceAfterRename(
+            existing.langACode,
+            existing.langA,
+            normalized.langA,
+          ),
+          langBCode: voiceAfterRename(
+            existing.langBCode,
+            existing.langB,
+            normalized.langB,
+          ),
+        },
+      );
       commit({
         ...current,
         sets: current.sets.map((candidate) =>
@@ -224,17 +255,13 @@ export function useLibraryStore(): Library {
       if (existing === undefined) {
         return;
       }
-      // Keys are left out (not set to undefined) when a tag is removed.
-      const set: WordSet = {
-        id: existing.id,
-        name: existing.name,
-        langA: existing.langA,
-        langB: existing.langB,
-        ...(codes.langACode === null ? {} : { langACode: codes.langACode }),
-        ...(codes.langBCode === null ? {} : { langBCode: codes.langBCode }),
-        createdAt: existing.createdAt,
-        updatedAt: Date.now(),
-      };
+      const set = withVoices(
+        { ...existing, updatedAt: Date.now() },
+        {
+          langACode: codes.langACode ?? undefined,
+          langBCode: codes.langBCode ?? undefined,
+        },
+      );
       commit({
         ...current,
         sets: current.sets.map((candidate) =>

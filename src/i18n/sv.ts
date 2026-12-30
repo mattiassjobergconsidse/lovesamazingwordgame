@@ -106,10 +106,21 @@ export const sv: Record<MessageKey, string> = {
   "settings.theme.battle": "Strid",
   "settings.theme.ocean": "Hav",
   "settings.theme.sunset": "Solnedgång",
+  "settings.practice.heading": "Övning",
+  "settings.practice.size": "Ord per övning",
+  "settings.practice.size.all": "Alla ord",
+  "settings.practice.direction": "Språk på frågan",
+  "settings.practice.direction.random": "Blandat",
+  "settings.practice.direction.AtoB": "Alltid ditt eget språk",
+  "settings.practice.direction.BtoA": "Alltid språket du lär dig",
+  "settings.practice.direction.hint":
+    "Ord som du skriver eller bokstaverar är alltid på språket du lär dig.",
+  "settings.practice.ignoreAccents":
+    "Godkänn svar där accenter saknas, som cafe för café",
   "settings.speech.heading": "Uttal",
   "settings.speech.autoPlay": "Läs upp varje ord när ett kort visas",
   "settings.speech.hint":
-    "Orden läses upp med enhetens röster. Välj ett röstspråk för varje lista när du redigerar den.",
+    "Orden läses upp med enhetens röster. Rösten väljs utifrån språkets namn; du kan ändra den när du redigerar en lista.",
   "settings.feedback.heading": "Ljud och vibration",
   "settings.feedback.sound": "Spela ett kort ljud efter varje svar",
   "settings.feedback.haptics": "Vibrera kort efter varje svar",
@@ -248,7 +259,7 @@ export const sv: Record<MessageKey, string> = {
   "train.listening.noSpeech":
     "Lyssna kräver talsyntes, som den här webbläsaren inte stöder.",
   "train.listening.noVoice":
-    "Lyssna kräver ett röstspråk för båda språken i listan. Välj dem i listredigeraren.",
+    "Lyssna kräver en röst för båda språken i listan. Välj dem i listredigeraren. Saknas ett språk där har din enhet ingen röst för det.",
   "train.listening.prompt": "Lyssna på ordet ({lang})",
   "train.listening.editSet": "Öppna listredigeraren",
   "train.listening.replay": "Hör det igen",

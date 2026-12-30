@@ -1,6 +1,7 @@
 import type { DailyActivity, WordPair, WordProgress, WordSet } from "../types";
 import type { SetBundle } from "./exportFormat";
 import { makeUniqueName } from "./setValidation";
+import { withGuessedVoices } from "./voiceLanguage";
 
 /** What to do with an imported set whose name is already taken (FR-IO-2). */
 export type ConflictChoice = "rename" | "replace" | "skip";
@@ -94,7 +95,7 @@ export function planImport(
       name = makeUniqueName(name, takenNames);
     }
     takenNames.push(name);
-    sets.push({ ...bundle.set, id: setId, name });
+    sets.push(withGuessedVoices({ ...bundle.set, id: setId, name }));
 
     const pairIds = new Map<string, string>();
     for (const pair of bundle.pairs) {

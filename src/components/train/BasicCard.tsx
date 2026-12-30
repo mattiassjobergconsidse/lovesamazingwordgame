@@ -17,6 +17,12 @@ export interface ModeCardProps {
   /** All pairs of the set, for modes that need other words (Quiz distractors). */
   readonly pool: readonly WordPair[];
   readonly rng: Rng;
+  /**
+   * Tells the shell the verdict as soon as it is on screen, so the sound and the
+   * mascot react to this word and not to the next one. Cards that move on at the
+   * moment of the answer can leave it out.
+   */
+  readonly onVerdict: (result: "correct" | "wrong" | "assisted") => void;
   /** Reports the result; the shell saves progress and advances. */
   readonly onAnswer: (
     result: "correct" | "wrong" | "assisted",

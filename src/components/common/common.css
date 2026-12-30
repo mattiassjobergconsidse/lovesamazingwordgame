@@ -23,6 +23,25 @@
   margin: 0;
   color: var(--color-wrong);
 }
+/* The base has to come before the variants below, in the same file: a later file would override them. */
+.icon-button,
+.button {
+  min-block-size: var(--tap-size);
+  min-inline-size: var(--tap-size);
+  padding-inline: var(--space-3);
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background-color var(--duration);
+}
+.button {
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
 .button:disabled,
 .icon-button:disabled {
   cursor: not-allowed;

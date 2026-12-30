@@ -1,4 +1,5 @@
 /** Thin wrapper around the Web Speech API (`speechSynthesis`), NH-2. Nothing leaves the device. */
+import { matchVoiceLanguage } from "../core/voiceLanguage";
 
 function getSynthesis(): SpeechSynthesis | null {
   return typeof window !== "undefined" &&
@@ -11,6 +12,32 @@ function getSynthesis(): SpeechSynthesis | null {
 /** Whether the browser can read text aloud. */
 export function isSpeechSupported(): boolean {
   return getSynthesis() !== null;
+}
+
+/**
+ * Prepares `text` for speaking with the installed voice that suits `lang` best.
+ * The browser may ignore a tag whose region it lacks and read in its own default
+ * language, so the voice is chosen here.
+ */
+function createUtterance(
+  text: string,
+  lang: string,
+  synthesis: SpeechSynthesis,
+): SpeechSynthesisUtterance {
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = lang;
+  const voices = synthesis.getVoices();
+  const match = matchVoiceLanguage(
+    lang,
+    voices.map((voice) => normalizeTag(voice.lang)),
+  );
+  const voice = voices.find(
+    (candidate) => normalizeTag(candidate.lang) === match,
+  );
+  if (voice !== undefined) {
+    utterance.voice = voice;
+  }
+  return utterance;
 }
 
 /** Some platforms report tags like "sv_SE"; BCP-47 uses a hyphen. */
@@ -70,8 +97,7 @@ export function speak(
     if (current !== null) {
       current.onend = null;
     }
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = lang;
+    const utterance = createUtterance(text, lang, synthesis);
     current = utterance;
     synthesis.speak(utterance);
   } catch {
@@ -102,8 +128,7 @@ export function speakThen(
   };
   try {
     synthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = lang;
+    const utterance = createUtterance(text, lang, synthesis);
     utterance.onend = done;
     utterance.onerror = done;
     synthesis.speak(utterance);
