@@ -9,7 +9,8 @@ export interface VibrationTarget {
 
 let sharedContext: AudioContext | null = null;
 
-function getAudioContext(): AudioContext | null {
+/** The one audio context of the app, created on first use; `null` when unsupported. */
+export function getAudioContext(): AudioContext | null {
   if (typeof window === "undefined" || typeof AudioContext === "undefined") {
     return null;
   }

@@ -9,6 +9,7 @@ import { seedDatabase, setWithPairs } from "../../tests/seed";
 import * as fileIo from "../storage/fileIo";
 import * as exportImport from "../storage/exportImport";
 import { useDatabase } from "./useDatabase";
+import { loadGameScores, saveGameScore } from "../storage/gameScoresStore";
 import { useDataExchange } from "./useDataExchange";
 import { useSettings } from "./useSettings";
 
@@ -260,6 +261,7 @@ describe("useDataExchange", () => {
       pairs,
       settings: makeSettings({ activeSetId: set.id }),
     });
+    saveGameScore("catch", 120);
     const { result } = await renderReady();
 
     let reset = false;
@@ -268,6 +270,7 @@ describe("useDataExchange", () => {
     });
 
     expect(reset).toBe(true);
+    expect(loadGameScores()).toEqual({});
     expect(result.current.settings.settings.activeSetId).toBeNull();
   });
 

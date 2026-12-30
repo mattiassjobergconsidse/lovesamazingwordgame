@@ -1,55 +1,59 @@
+import type { MascotId } from "../types";
+import { MASCOT_IDS } from "./mascots";
 import { shuffle, type Rng } from "./shuffle";
 
-/** Emojis the memory cards are drawn from. */
-export const MEMORY_EMOJIS = [
-  "🐶",
-  "🐱",
-  "🦊",
-  "🐼",
-  "🦁",
-  "🐸",
-  "🐙",
-  "🦄",
-  "🍎",
-  "🚀",
-  "⚽",
-  "🌈",
-] as const;
+/** Board sizes the player can choose between, from easy to hard. */
+export const MEMORY_LEVELS = ["easy", "medium", "hard"] as const;
 
-/** Pairs on the board; 6 pairs make a 4x3 grid that takes about a minute. */
-export const MEMORY_PAIRS = 6;
+/** Identifier of one board size. */
+export type MemoryLevel = (typeof MEMORY_LEVELS)[number];
+
+/** Number of pairs and columns of a board. */
+export interface MemoryLayout {
+  readonly pairs: number;
+  readonly columns: number;
+}
+
+/** Every board fills its grid exactly and stays tappable on a 360 px screen. */
+export const MEMORY_LAYOUTS: Readonly<Record<MemoryLevel, MemoryLayout>> = {
+  easy: { pairs: 6, columns: 4 },
+  medium: { pairs: 8, columns: 4 },
+  hard: { pairs: 10, columns: 5 },
+};
 
 /** One card on the board; `matched` cards stay face up. */
 export interface MemoryCard {
-  readonly emoji: string;
+  readonly mascot: MascotId;
   readonly matched: boolean;
 }
 
-/** Immutable state of an emoji memory game. */
+/** Immutable state of a mascot memory game. */
 export interface MemoryState {
   readonly cards: readonly MemoryCard[];
   /** Indices currently turned face up and not yet matched (0..2). */
   readonly faceUp: readonly number[];
   /** Number of pairs the user has turned over. */
   readonly moves: number;
+  /** Pairs found in a row without a mismatch in between. */
+  readonly streak: number;
 }
 
 /**
  * Deals a shuffled board.
  *
  * @param rng Injected random source.
- * @param pairCount Number of pairs, at most the number of emojis.
+ * @param pairCount Number of pairs, at most the number of mascots.
  */
 export function createMemoryGame(
   rng: Rng,
-  pairCount: number = MEMORY_PAIRS,
+  pairCount: number = MEMORY_LAYOUTS.easy.pairs,
 ): MemoryState {
-  const emojis = shuffle(MEMORY_EMOJIS, rng).slice(0, pairCount);
-  const cards = shuffle([...emojis, ...emojis], rng).map((emoji) => ({
-    emoji,
+  const mascots = shuffle(MASCOT_IDS, rng).slice(0, pairCount);
+  const cards = shuffle([...mascots, ...mascots], rng).map((mascot) => ({
+    mascot,
     matched: false,
   }));
-  return { cards, faceUp: [], moves: 0 };
+  return { cards, faceUp: [], moves: 0, streak: 0 };
 }
 
 /** Whether two cards without a match are showing and wait to be hidden. */
@@ -79,8 +83,8 @@ export function flipCard(state: MemoryState, index: number): MemoryState {
     return { ...state, faceUp };
   }
   const moves = state.moves + 1;
-  if (state.cards[first]?.emoji !== card.emoji) {
-    return { ...state, faceUp, moves };
+  if (state.cards[first]?.mascot !== card.mascot) {
+    return { ...state, faceUp, moves, streak: 0 };
   }
   return {
     cards: state.cards.map((c, i) =>
@@ -88,7 +92,13 @@ export function flipCard(state: MemoryState, index: number): MemoryState {
     ),
     faceUp: [],
     moves,
+    streak: state.streak + 1,
   };
+}
+
+/** Number of pairs found so far. */
+export function pairsFound(state: MemoryState): number {
+  return state.cards.filter((card) => card.matched).length / 2;
 }
 
 /** Whether every pair has been found. */

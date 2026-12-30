@@ -1,5 +1,37 @@
 import type { Direction, DirectionMode, WordPair, WordSet } from "../types";
+import { bossQuestionKind } from "./bossBattle";
 import type { Rng } from "./shuffle";
+
+/**
+ * Direction of every card where the user forms a word with the keyboard or
+ * letter tiles: the word to form is always in language B, the one being learned
+ * (FR-TRN-10).
+ */
+export const TYPING_DIRECTION: Direction = "AtoB";
+
+/** Modes whose every card asks the user to form a word. */
+const TYPING_MODES: readonly string[] = ["writing", "hangman", "scramble"];
+
+/**
+ * The direction a card is really shown in: cards that ask for a typed word
+ * ignore the picked direction (FR-TRN-10). Listening is not listed because the
+ * user chooses between picking and typing on the card itself, see
+ * `listeningTask` in `listening.ts`.
+ *
+ * @param mode The training mode.
+ * @param isRepeat Whether the card is a re-queued word; a boss asks those in writing.
+ * @param picked The direction chosen for this card by {@link pickDirection}.
+ */
+export function cardDirection(
+  mode: string,
+  isRepeat: boolean,
+  picked: Direction,
+): Direction {
+  const isTyped =
+    TYPING_MODES.includes(mode) ||
+    (mode === "boss" && bossQuestionKind(isRepeat) === "writing");
+  return isTyped ? TYPING_DIRECTION : picked;
+}
 
 /**
  * Chooses the direction for one card (FR-TRN-3).

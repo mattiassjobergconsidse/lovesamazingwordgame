@@ -4,7 +4,7 @@ import {
   MAX_BOSS_WORDS,
   pickBossMascot,
 } from "../../core/bossBattle";
-import { termsFor } from "../../core/direction";
+import { cardDirection, termsFor } from "../../core/direction";
 import { sessionProgress } from "../../core/session";
 import { AppErrorBoundary } from "../common/AppErrorBoundary";
 import { Mascot } from "../common/Mascot";
@@ -287,9 +287,7 @@ function ActiveSession({
   }
 
   const { answered, total } = sessionProgress(view.session);
-  // Hangman and Word puzzle always use language B as the word to guess.
-  const direction =
-    mode === "hangman" || mode === "scramble" ? "AtoB" : view.direction;
+  const direction = cardDirection(mode, card.isRepeat, view.direction);
   const terms = termsFor(card.pair, direction);
   return (
     <div ref={containerRef} className="session">

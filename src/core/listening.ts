@@ -1,4 +1,16 @@
-import type { AnswerResult, DirectionMode, WordSet } from "../types";
+import type {
+  AnswerResult,
+  Direction,
+  DirectionMode,
+  WordPair,
+  WordSet,
+} from "../types";
+import {
+  acceptedAnswers,
+  termsFor,
+  TYPING_DIRECTION,
+  type CardTerms,
+} from "./direction";
 import { resolveWritingResult } from "./writingResult";
 
 /** Why Listening mode can or cannot be used (NH-14). */
@@ -69,4 +81,42 @@ export function listeningFeedback(
     return "almost";
   }
   return result === "assisted" ? "correctWithHelp" : "correct";
+}
+
+/** What a Listening card asks for, given how the user answers it. */
+export interface ListeningTask {
+  /** `prompt` is the meaning shown afterwards, `answer` the word to give. */
+  readonly terms: CardTerms;
+  /** Direction of {@link ListeningTask.terms}, for language labels and voices. */
+  readonly direction: Direction;
+  /** Typed words that count as correct. */
+  readonly accepted: readonly string[];
+  /** The word to type is the very word that was spoken. */
+  readonly isDictation: boolean;
+}
+
+/**
+ * Works out what to answer on a Listening card. Picking follows the card's own
+ * direction. Typing always asks for language B (FR-TRN-10), so when language B
+ * was the spoken side the task becomes a dictation: spell what you hear. Only
+ * the spoken word is accepted then, not its synonyms.
+ *
+ * @param pair The word pair.
+ * @param direction The card's direction; its prompt side is what is spoken.
+ * @param isTyping Whether the user types instead of picking an option.
+ */
+export function listeningTask(
+  pair: WordPair,
+  direction: Direction,
+  isTyping: boolean,
+): ListeningTask {
+  const answered = isTyping ? TYPING_DIRECTION : direction;
+  const terms = termsFor(pair, answered);
+  const isDictation = answered !== direction;
+  return {
+    terms,
+    direction: answered,
+    accepted: isDictation ? [terms.answer] : acceptedAnswers(terms),
+    isDictation,
+  };
 }

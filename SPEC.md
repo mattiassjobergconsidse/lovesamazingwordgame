@@ -176,7 +176,7 @@ Global, always visible: a compact **active set bar** (set name, word count, "Cha
 ### 6.1 Sets (`FR-SET`)
 
 - `FR-SET-1` Create a set with a mandatory name and mandatory language labels A and B (empty fields with translated placeholders,
-  e.g. "Language A"/"SprÃ¥k A"; the last used labels are pre-filled for convenience).
+  e.g. "Your language" and "Language you're learning"; the last used labels are pre-filled for convenience).
   AC: Save is disabled while name or a label is empty/whitespace; inline error shown; duplicate name rejected (case-insensitive).
 - `FR-SET-2` Rename a set and edit language labels at any time. AC: changes persist and update everywhere immediately.
 - `FR-SET-3` Delete a set with confirmation dialog stating the set name and the number of words. Deletes pairs, progress and activity.
@@ -207,7 +207,7 @@ Global, always visible: a compact **active set bar** (set name, word count, "Cha
   chosen as: due words (oldest due first), then new words (box 0) in a stable-random order, then, if still short, the
   words with the lowest box ("practise anyway"). Ties are broken randomly.
 - `FR-TRN-3` **Direction is random per card** (A->B or B->A) unless `Settings.directionMode` forces one. The same session UI
-  must label which language is the prompt and which is the answer on every card.
+  must label which language is the prompt and which is the answer on every card. Exception: FR-TRN-10.
 - `FR-TRN-4` The **first** answer to each word in a session updates `WordProgress` through `applyResult` (see 7) and `DailyActivity`,
   and is persisted right away (closing the tab loses nothing). Re-queued repetitions (FR-TRN-7) do not change progress again.
 - `FR-TRN-5` Session end screen: score, time, words to review again, "Practise mistakes" (a new session with only the wrong ones), "Back to home".
@@ -216,6 +216,10 @@ Global, always visible: a compact **active set bar** (set name, word count, "Cha
 - `FR-TRN-8` A progress bar ("7 / 20") is always visible.
 - `FR-TRN-9` If the set has no due and no new words, the session still starts with the lowest-box words (FR-TRN-2) and the start
   screen says "Nothing due, extra practice", so the user is never blocked.
+- `FR-TRN-10` (decision 2026-12-30) **A word the user forms with the keyboard or letter tiles is always in language B**, the
+  language being learned, whatever `Settings.directionMode` says. This covers Writing, Hangman, Word Scramble, the Writing questions
+  of the Boss Battle and typed answers in Listening. Modes where the user only picks an answer keep following FR-TRN-3.
+  The set editor therefore labels the two languages "Your language" (A) and "Language you're learning" (B).
 
 ### 6.4 Flashcards (`FR-FC`)
 
@@ -227,7 +231,7 @@ Global, always visible: a compact **active set bar** (set name, word count, "Cha
 
 ### 6.5 Writing (`FR-WR`)
 
-- `FR-WR-1` Show the prompt in one language; the user types the translation in a text field (auto-focused, Enter submits, no autocorrect/autocapitalize/spellcheck).
+- `FR-WR-1` Show the prompt in language A; the user types the translation in language B (FR-TRN-10) in a text field (auto-focused, Enter submits, no autocorrect/autocapitalize/spellcheck).
 - `FR-WR-2` Answer checking (`core/checkAnswer.ts`): compare after normalising (trim, collapse whitespace, case-insensitive,
   Unicode NFC, strip surrounding punctuation). Accent differences are **not correct by default** (e.g. `a` vs `Ã¤`, matters for Swedish)
   but shown as "almost, check accents" with partial feedback; result `assisted` (not correct). If `Settings.ignoreAccents` is on (off by default), accent-only differences count as `correct`. Accept any of `b` / `altB` (or `a` / `altA`).
@@ -363,13 +367,22 @@ Implement in this order. Each needs its own PR and must not break the "no backen
     - 100 correct answers in total.
       Unlocking shows a short celebration toast/animation. Final list and thresholds can be tuned in one constants file.
 11. **Unlockable mini-games** (`NH-11`, done): three small, simple and fun games for a 10-year-old that are unlocked by getting **all answers correct**
-    in a Writing, Multiple choice (quiz) or Matching session of at least 5 words (no hints, no "almost", no overrides needed to count; `MIN_WORDS_FOR_UNLOCK`). The games are (decision 2026-10-29):
-    1. **Emoji memory**: flip cards and find matching emoji pairs (calm, thinking; arrow keys + Enter on keyboard).
-    2. **Catch the falling items**: move a basket left/right (arrow keys or touch-drag) to catch falling items (movement, reflexes).
-    3. **Simon pattern memory**: four colour pads light up in a sequence and the user repeats it (4 keys or 4 big touch targets; ends on the first mistake).
-       Bubble pop (a friendlier whack-a-mole) is a possible future addition, not part of NH-11.
-    - Each game is a pure `core/` state machine with injected rng and timer plus a thin UI, and offers a slower or no-timer variant under `prefers-reduced-motion`.
-    - Each unlock gives **one play** of a game; after playing, the games lock again until the next perfect Writing, Multiple choice or Matching session.
+    in a Writing, Multiple choice (quiz), Matching or Hangman session of at least 5 words (no hints, no "almost", no overrides needed to count; `MIN_WORDS_FOR_UNLOCK`). The games are (decision 2026-10-29, reworked 2026-12-30):
+    1. **Mascot memory**: flip cards in 3D and find matching mascots (calm, thinking; arrow keys + Enter on keyboard). Easy (6 pairs), medium (8) or hard (10). Pairs in a row are celebrated.
+    2. **Catch it!**: the user's mascot carries a basket (arrow keys, mouse or touch-drag) to catch falling fruit for 60 seconds (movement, reflexes).
+       - The drawn basket is exactly as wide as the area that catches. Movement runs on `requestAnimationFrame`.
+       - Fruit gives 10 points and a golden apple 50, times a combo multiplier (x1, +1 per 5 fruits in a row, max x4). Missing a fruit only breaks the combo; a bomb costs one of three lives.
+       - Magnet, slow-motion clock and extra heart (max 4 lives) are rare helpers. Items fall faster over time and the last 10 seconds are a bomb-free fruit rain.
+    3. **Pattern pads** (Simon): four colour pads light up and sound in a sequence and the user repeats it (4 keys or 4 big touch targets).
+       - Three hearts: a mistake costs one and shows the same pattern again. Ten patterns win. The pattern gets faster; from 6 pads it gives double points.
+       - Pads have the same colours in every theme and a shape each, so "blue" is always blue.
+         Bubble pop (a friendlier whack-a-mole) is a possible future addition, not part of NH-11.
+    - Every game starts with a 3-2-1 countdown, keeps its final picture for a moment, and ends with one to three stars, the best result and the mascot (`core/gameScore.ts`).
+    - Best results are stored in `localStorage` (`lovesamazingwordgame.gameScores`, approved 2026-12-30): one per game, and one per Memory level (fewest moves). They are local only, not part of export/import, and removed by "Reset all data".
+    - Game sounds are synthesised notes. They are on by default with a mute button in each game, stored in `localStorage` (`lovesamazingwordgame.gameMuted`) and independent of the answer sounds (NH-4).
+    - Artwork is SVG and CSS using the `--game-*` tokens in `index.css`, plus the mascot images; nothing extra is downloaded.
+    - Each game is a pure `core/` state machine with injected rng and time plus a thin UI, and offers a slower or no-timer variant without decorative animation under `prefers-reduced-motion`.
+    - Each unlock gives **one play** of a game; after playing, the games lock again until the next perfect session.
     - Playing is **optional**: after a perfect session the user is offered a choice of the unlocked games and can pick one or skip
       (a skipped unlock is kept until used or until the next perfect session, whichever comes first; unlocks do not accumulate).
     - Games are short (about 1-2 minutes), need no backend, work with touch and keyboard, and are not tied to the word data.
@@ -385,7 +398,7 @@ Implement in this order. Each needs its own PR and must not break the "no backen
       fade out after a few seconds, are announced politely to screen readers (`aria-live="polite"`) without stealing focus, and respect `prefers-reduced-motion`.
     - Bubble text uses i18n dictionaries; the pure phrase-picking logic lives in `core/` with unit tests.
 13. **Word Scramble mode** (`NH-13`, done): a training mode where the answer's letters are shuffled into tiles and the user taps (or types) them in order.
-    - The prompt is shown in one language; the answer is built in the other. Direction follows FR-TRN-3.
+    - The prompt is shown in language A; the answer is built in language B (FR-TRN-10).
     - Tiles can be tapped or typed on the physical keyboard (including å/ä/ö); Backspace or tapping a placed tile removes it.
     - Hint places the next correct letter and gives result `assisted`. Solved without hint = `correct`; "Give up" reveals the answer = `wrong`.
     - Multi-word answers keep the word boundaries visible (spaces are not shuffled).
@@ -395,6 +408,8 @@ Implement in this order. Each needs its own PR and must not break the "no backen
 14. **Listening mode** (`NH-14`, done): the app speaks the prompt-side term (via `storage/speech.ts`, NH-2) and the user picks its translation in the other language (Quiz-style options) or types it. Only the spoken (prompt) side needs a voice language. After an answer the correct answer is read aloud automatically (when the answer side has a voice language); a correct answer moves on when the speech ends, so there is no separate speaker button.
     - The spoken term is the prompt side; it is spoken on every card regardless of the auto-play setting. Its text is shown only after answering (or via "Show the word", which counts as help).
     - Only available when speech is supported and the set has a voice language code for every direction that can occur (both with random direction, only the answer side when the direction is forced); otherwise the mode button is disabled with a clear message.
+    - Typing always asks for language B (FR-TRN-10). If language A was spoken the user types its translation; if language B was spoken it is a dictation
+      of that very word, and the help button shows the translation instead of the spoken word.
     - A replay button and a key (`R`) repeat the audio. Typed answers reuse `core/checkAnswer.ts`; choice answers reuse `core/quiz.ts`.
     - Hearing the word again or revealing the text counts as `assisted`.
     - Follows FR-TRN and FR-ACT-1 (minimum 1 word for typing, 2 for choices). Needs no schema change.
@@ -406,7 +421,7 @@ Implement in this order. Each needs its own PR and must not break the "no backen
     - Decisions (2026-11-03):
       - Needs one **approved schema change**: `WordProgress.lastResult` (optional, so older stored data and export files still load; `applyResult` sets it). The last session's mistakes are the words whose `lastResult` is `wrong` among the answers around the newest `lastSeenAt`, where answers more than 30 minutes apart belong to different sessions (`core/stats.ts`, `lastSessionMistakes`). `FORMAT_VERSION` stays 1.
       - Pool: `#/train/boss` uses the last session's mistakes when there are at least 3, else the hardest words; `#/train/boss/mistakes` and `#/train/boss/hardest` force one. At most 10 words. The home screen offers "Practise last session's mistakes" (`#/train/flashcards/mistakes`) next to "Practise your hardest words".
-      - A word answered wrongly comes back until it is answered correctly (`retryUntilCorrect`). The first try is a Quiz question, a returning word is a Writing question. Only first answers change progress (FR-TRN-4).
+      - A word answered wrongly comes back until it is answered correctly (`retryUntilCorrect`). The first try is a Quiz question, a returning word is a Writing question, in language B (FR-TRN-10). Only first answers change progress (FR-TRN-4).
       - Health: 10 per word. A correct or assisted answer deals `floor(hp / remaining words)` damage, so the bar reaches 0 exactly when the last word is solved; a wrong answer heals 3 (capped at full health).
       - The boss is a random mascot other than the user's own. It reacts with a flinch (hit) or a grin (heal) and a polite status line; the user's own mascot keeps reacting through the NH-12 pools.
       - Completing a boss fight unlocks the "Boss slayer" trophy.

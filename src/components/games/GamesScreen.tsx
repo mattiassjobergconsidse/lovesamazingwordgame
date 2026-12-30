@@ -1,14 +1,19 @@
-import { GAME_EMOJIS, GAME_IDS } from "../../core/gameUnlock";
+import { featuredScore } from "../../core/gameScore";
+import { GAME_IDS } from "../../core/gameUnlock";
+import { useGameScores } from "../../hooks/useGameScores";
 import { useGameUnlock } from "../../hooks/useGameUnlock";
 import { useI18n } from "../../i18n";
 import { routeToHash } from "../../router";
 import "../common/common.css";
+import { GameArt } from "./GameArt";
+import { GameBestLabel } from "./GameBestLabel";
 import "./games.css";
 
-/** Hub of the three mini-games: locked until a perfect Writing session earns one play (NH-11). */
+/** Hub of the three mini-games: locked until a perfect session earns one play (NH-11). */
 export function GamesScreen() {
   const { t } = useI18n();
   const { unlock } = useGameUnlock();
+  const scores = useGameScores();
   const unlocked = unlock !== null;
 
   return (
@@ -26,17 +31,19 @@ export function GamesScreen() {
             }
             data-testid={`game-${game}`}
           >
-            <span className="game-card-emoji" aria-hidden="true">
-              {unlocked ? GAME_EMOJIS[game] : "🔒"}
-            </span>
+            <GameArt game={game} />
             <h2>{t(`game.${game}.name`)}</h2>
             <p>{t(`game.${game}.desc`)}</p>
+            <GameBestLabel featured={featuredScore(game, scores)} />
             {unlocked ? (
               <a className="button" href={routeToHash({ name: "game", game })}>
                 {t("game.play")}
               </a>
             ) : (
-              <p className="game-card-status">{t("games.status.locked")}</p>
+              <p className="game-card-status">
+                <span aria-hidden="true">🔒 </span>
+                {t("games.status.locked")}
+              </p>
             )}
           </li>
         ))}

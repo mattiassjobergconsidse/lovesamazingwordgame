@@ -255,6 +255,32 @@ describe("boss battle", () => {
     expect(screen.getByText("2 of 3 correct")).toBeVisible();
   });
 
+  it("FR-TRN-10: a returning word is typed in language B even when its first question went B to A", async () => {
+    await seedBoss(HARD_THREE, { directionMode: "BtoA" });
+    const user = userEvent.setup();
+    render(<App />);
+    await startBattle(user);
+
+    for (let question = 0; question < 3; question += 1) {
+      const prompt = [...ANSWERS].find(([, english]) =>
+        screen.queryByText(english, { selector: "p" }),
+      );
+      const options = within(
+        screen.getByRole("list", { name: "Choose the answer (Svenska)" }),
+      ).getAllByRole("button");
+      const wrong = options.find(
+        (option) => option.textContent.replace(/^\d/u, "") !== prompt?.[0],
+      );
+      await user.click(wrong ?? options[0] ?? document.body);
+      await user.click(await screen.findByRole("button", { name: "Next" }));
+    }
+
+    expect(
+      screen.getByRole("textbox", { name: "Your answer (English)" }),
+    ).toBeVisible();
+    expect(screen.getByText("Prompt (Svenska)")).toBeVisible();
+  });
+
   it("FR-TRN-4: only the first answer of a word changes its progress, even when it comes back", async () => {
     const { pairs } = await seedBoss(HARD_THREE);
     const user = userEvent.setup();

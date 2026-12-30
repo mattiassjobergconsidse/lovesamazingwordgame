@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { makePair } from "../../tests/factories";
 import {
   listeningAvailability,
   listeningFeedback,
+  listeningTask,
   resolveListeningResult,
 } from "./listening";
 
@@ -61,5 +63,35 @@ describe("resolveListeningResult", () => {
     expect(resolveListeningResult("wrong", true)).toBe("wrong");
     expect(resolveListeningResult("assisted", true)).toBe("assisted");
     expect(resolveListeningResult("assisted", false)).toBe("assisted");
+  });
+});
+
+describe("listeningTask", () => {
+  const pair = makePair({ a: "stor", b: "big", altB: ["large"] });
+
+  it("NH-14: picking follows the direction of the card", () => {
+    expect(listeningTask(pair, "BtoA", false)).toMatchObject({
+      direction: "BtoA",
+      terms: { prompt: "big", answer: "stor" },
+      isDictation: false,
+    });
+  });
+
+  it("FR-TRN-10: typing after hearing language A asks for its translation", () => {
+    expect(listeningTask(pair, "AtoB", true)).toMatchObject({
+      direction: "AtoB",
+      terms: { prompt: "stor", answer: "big" },
+      accepted: ["big", "large"],
+      isDictation: false,
+    });
+  });
+
+  it("FR-TRN-10: typing after hearing language B is a dictation of that word only", () => {
+    expect(listeningTask(pair, "BtoA", true)).toMatchObject({
+      direction: "AtoB",
+      terms: { prompt: "stor", answer: "big" },
+      accepted: ["big"],
+      isDictation: true,
+    });
   });
 });

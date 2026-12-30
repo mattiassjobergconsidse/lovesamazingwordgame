@@ -1,33 +1,36 @@
 import { describe, expect, it } from "vitest";
 import {
+  MEMORY_LAYOUTS,
+  MEMORY_LEVELS,
   createMemoryGame,
   flipCard,
   hasMismatch,
   hideMismatch,
   isMemoryComplete,
+  pairsFound,
   type MemoryState,
 } from "./memoryGame";
 
 const rng = () => 0.3;
 
-/** Indices of the two cards with the same emoji, and of a card with another one. */
+/** Indices of the two cards with the same mascot, and of a card with another one. */
 function layout(state: MemoryState) {
   const first = 0;
   const pair = state.cards.findIndex(
-    (card, i) => i !== first && card.emoji === state.cards[first]?.emoji,
+    (card, i) => i !== first && card.mascot === state.cards[first]?.mascot,
   );
   const other = state.cards.findIndex(
-    (card) => card.emoji !== state.cards[first]?.emoji,
+    (card) => card.mascot !== state.cards[first]?.mascot,
   );
   return { first, pair, other };
 }
 
 describe("memory game", () => {
-  it("NH-11: deals pairs of emojis, each twice", () => {
+  it("NH-11: deals pairs of mascots, each twice", () => {
     const state = createMemoryGame(rng, 6);
     const counts = new Map<string, number>();
-    for (const { emoji } of state.cards) {
-      counts.set(emoji, (counts.get(emoji) ?? 0) + 1);
+    for (const { mascot } of state.cards) {
+      counts.set(mascot, (counts.get(mascot) ?? 0) + 1);
     }
     expect(state.cards).toHaveLength(12);
     expect([...counts.values()].every((count) => count === 2)).toBe(true);
@@ -80,12 +83,37 @@ describe("memory game", () => {
   it("NH-11: is complete when every pair is found", () => {
     let state = createMemoryGame(rng, 2);
     expect(isMemoryComplete(state)).toBe(false);
-    for (const emoji of new Set(state.cards.map((card) => card.emoji))) {
+    for (const mascot of new Set(state.cards.map((card) => card.mascot))) {
       const [a, b] = state.cards
-        .map((card, i) => (card.emoji === emoji ? i : -1))
+        .map((card, i) => (card.mascot === mascot ? i : -1))
         .filter((i) => i >= 0);
       state = flipCard(flipCard(state, a ?? 0), b ?? 0);
     }
     expect(isMemoryComplete(state)).toBe(true);
+  });
+
+  it("NH-11: every level fills its grid and has enough mascots", () => {
+    for (const level of MEMORY_LEVELS) {
+      const { pairs, columns } = MEMORY_LAYOUTS[level];
+      expect((pairs * 2) % columns).toBe(0);
+      expect(createMemoryGame(rng, pairs).cards).toHaveLength(pairs * 2);
+    }
+  });
+
+  it("NH-11: counts pairs found and pairs in a row; a mismatch ends the streak", () => {
+    const start = createMemoryGame(rng);
+    const { first, pair } = layout(start);
+    const matched = flipCard(flipCard(start, first), pair);
+    expect(pairsFound(start)).toBe(0);
+    expect(pairsFound(matched)).toBe(1);
+    expect(matched.streak).toBe(1);
+
+    const [a = 0, ...rest] = matched.cards.flatMap((card, i) =>
+      card.matched ? [] : [i],
+    );
+    const b =
+      rest.find((i) => matched.cards[i]?.mascot !== matched.cards[a]?.mascot) ??
+      0;
+    expect(flipCard(flipCard(matched, a), b).streak).toBe(0);
   });
 });

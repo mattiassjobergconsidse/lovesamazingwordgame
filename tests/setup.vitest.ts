@@ -76,6 +76,9 @@ Object.defineProperty(window, "matchMedia", {
   }),
 });
 
+// jsdom does no layout, so it has nothing to scroll.
+Element.prototype.scrollIntoView = () => undefined;
+
 // jsdom has no modal <dialog> support. Emulate the parts the app relies on: open state, close event, Esc is not needed.
 if (typeof HTMLDialogElement.prototype.showModal !== "function") {
   HTMLDialogElement.prototype.showModal = function showModal(

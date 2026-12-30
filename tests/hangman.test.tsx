@@ -17,12 +17,15 @@ afterEach(async () => {
   await deleteAppDatabase();
 });
 
-async function seedWords(words: [string, string][]) {
+async function seedWords(
+  words: [string, string][],
+  directionMode: "AtoB" | "BtoA" = "AtoB",
+) {
   const { set, pairs } = setWithPairs("Week 1", words);
   await seedDatabase({
     sets: [set],
     pairs,
-    settings: makeSettings({ activeSetId: set.id, directionMode: "AtoB" }),
+    settings: makeSettings({ activeSetId: set.id, directionMode }),
   });
 }
 
@@ -31,6 +34,17 @@ async function startSession(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe("hangman mode", () => {
+  it("FR-TRN-10: the word to form is in language B even when the direction would be B to A", async () => {
+    await seedWords([["hus", "house"]], "BtoA");
+    const user = userEvent.setup();
+    render(<App />);
+    await startSession(user);
+
+    expect(screen.getByText("Prompt (Svenska)")).toBeVisible();
+    await user.keyboard("house");
+    expect(screen.getByRole("button", { name: "Next" })).toBeVisible();
+  });
+
   it("NH-9: shows the prompt, blanks for the answer and the wrong guesses left", async () => {
     await seedWords([["hus", "house"]]);
     const user = userEvent.setup();

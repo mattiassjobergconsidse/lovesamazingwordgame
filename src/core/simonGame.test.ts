@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  BONUS_LENGTH,
+  SIMON_HEARTS,
   SIMON_MAX_ROUNDS,
   finishShowing,
+  patternPoints,
+  patternStepMs,
   pressPad,
   roundsCompleted,
   startSimon,
-  type Pad,
   type SimonState,
 } from "./simonGame";
 
@@ -48,13 +51,44 @@ describe("simon game", () => {
     expect(partial.inputIndex).toBe(1);
   });
 
-  it("NH-11: the first mistake ends the game", () => {
-    const input = finishShowing(startSimon(rng));
-    const wrong: Pad = 0;
-    const over = pressPad(input, wrong, rng);
-    expect(over.phase).toBe("over");
-    expect(roundsCompleted(over)).toBe(0);
-    expect(pressPad(over, 2, rng)).toBe(over);
+  it("NH-11: a mistake costs a heart and shows the same pattern again", () => {
+    const input = finishShowing(replay(startSimon(rng)));
+    const retry = pressPad(input, 0, rng);
+    expect(retry).toMatchObject({
+      phase: "showing",
+      isRetry: true,
+      hearts: SIMON_HEARTS - 1,
+      sequence: input.sequence,
+      score: input.score,
+    });
+    expect(replay(retry)).toMatchObject({
+      isRetry: false,
+      hearts: SIMON_HEARTS - 1,
+    });
+  });
+
+  it("NH-11: the last heart ends the game", () => {
+    let state = startSimon(rng);
+    for (let mistake = 0; mistake < SIMON_HEARTS; mistake += 1) {
+      state = pressPad(finishShowing(state), 0, rng);
+    }
+    expect(state).toMatchObject({ phase: "over", hearts: 0 });
+    expect(roundsCompleted(state)).toBe(0);
+    expect(pressPad(state, 2, rng)).toBe(state);
+  });
+
+  it("NH-11: longer patterns give more points, and long ones count double", () => {
+    expect(patternPoints(1)).toBe(10);
+    expect(patternPoints(BONUS_LENGTH - 1)).toBe((BONUS_LENGTH - 1) * 10);
+    expect(patternPoints(BONUS_LENGTH)).toBe(BONUS_LENGTH * 20);
+    expect(replay(replay(startSimon(rng))).score).toBe(30);
+  });
+
+  it("NH-11: the pattern gets faster up to a limit, but not with reduced motion", () => {
+    expect(patternStepMs(5, false)).toBeLessThan(patternStepMs(1, false));
+    expect(patternStepMs(50, false)).toBe(patternStepMs(60, false));
+    expect(patternStepMs(1, true)).toBe(patternStepMs(10, true));
+    expect(patternStepMs(1, true)).toBeGreaterThan(patternStepMs(1, false));
   });
 
   it("NH-11: finishing the last round wins", () => {
@@ -67,7 +101,7 @@ describe("simon game", () => {
   });
 
   it("NH-11: finishShowing only acts on the showing phase", () => {
-    const over: SimonState = { phase: "over", sequence: [1], inputIndex: 0 };
+    const over: SimonState = { ...startSimon(rng), phase: "over" };
     expect(finishShowing(over)).toBe(over);
   });
 });

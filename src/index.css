@@ -14,6 +14,23 @@
   --duration: 200ms;
   --font-sans:
     system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  /* Mini-game artwork (NH-11). The same in every theme: "blue" has to stay blue. */
+  --game-ink: #26203d;
+  --game-white: #ffffff;
+  --game-red: #e5383b;
+  --game-pink: #ff5d8f;
+  --game-orange: #ff9f1c;
+  --game-yellow: #ffd23f;
+  --game-lime: #b5d334;
+  --game-green: #38a13f;
+  --game-blue: #2f6fed;
+  --game-purple: #8e44d6;
+  --game-brown: #7a4a21;
+  --game-basket: #d9994f;
+  --game-sky: #8fd6ff;
+  --game-sky-light: #e3f6ff;
+  --game-hill: #8ed081;
+  --game-grass: #5cb85c;
 }
 :root,
 :root[data-theme="light"] {

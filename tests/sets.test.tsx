@@ -160,15 +160,17 @@ describe("creating a set", () => {
     await renderSetsWithWeek1();
 
     expect(screen.getByRole("button", { name: "Create set" })).toBeDisabled();
-    expect(screen.getByLabelText("Language A")).toHaveValue("Svenska");
-    expect(screen.getByLabelText("Language B")).toHaveValue("English");
+    expect(screen.getByLabelText("Your language")).toHaveValue("Svenska");
+    expect(screen.getByLabelText("Language you’re learning")).toHaveValue(
+      "English",
+    );
   });
 
   it("FR-SET-1: shows an inline error and disables Save for an empty label", async () => {
     const user = await renderSetsWithWeek1();
 
     await user.type(screen.getByLabelText("Name"), "Week 2");
-    await user.clear(screen.getByLabelText("Language A"));
+    await user.clear(screen.getByLabelText("Your language"));
     await user.tab();
 
     expect(screen.getByText("This field is required")).toBeVisible();
@@ -213,8 +215,11 @@ describe("creating a set", () => {
     await screen.findByText("No sets yet");
 
     await user.type(screen.getByLabelText("Name"), "First");
-    await user.type(screen.getByLabelText("Language A"), "Svenska");
-    await user.type(screen.getByLabelText("Language B"), "English");
+    await user.type(screen.getByLabelText("Your language"), "Svenska");
+    await user.type(
+      screen.getByLabelText("Language you’re learning"),
+      "English",
+    );
     await user.click(screen.getByRole("button", { name: "Create set" }));
 
     expect(
@@ -240,8 +245,11 @@ describe("renaming a set", () => {
     const name = await screen.findByLabelText("Name");
     await user.clear(name);
     await user.type(name, "Spanish week");
-    await user.clear(screen.getByLabelText("Language B"));
-    await user.type(screen.getByLabelText("Language B"), "Español");
+    await user.clear(screen.getByLabelText("Language you’re learning"));
+    await user.type(
+      screen.getByLabelText("Language you’re learning"),
+      "Español",
+    );
 
     expect(
       within(screen.getByRole("region", { name: "Active set" })).getByRole(

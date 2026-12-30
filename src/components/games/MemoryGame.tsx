@@ -1,34 +1,35 @@
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { memoryScoreKey, memoryStars } from "../../core/gameScore";
 import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from "react";
-import {
+  MEMORY_LAYOUTS,
   createMemoryGame,
   flipCard,
   hasMismatch,
   hideMismatch,
   isMemoryComplete,
+  pairsFound,
+  type MemoryLevel,
 } from "../../core/memoryGame";
+import { useDelayedFlag } from "../../hooks/useDelayedFlag";
 import { useI18n } from "../../i18n";
 import { GameResult } from "./GameResult";
 import type { GameProps } from "./gameProps";
+import { MemoryCardButton } from "./MemoryCardButton";
 
-const COLUMNS = 4;
 /** How long a mismatch stays visible before it is turned back. */
-const MISMATCH_MS = 1000;
+const MISMATCH_MS = 1100;
+/** How long the finished board dances before the result. */
+const FINALE_MS = 1800;
 
 const rng = () => Math.random();
 
 /** Moves focus between cards with the arrow keys; Enter and Space flip the focused card. */
-function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
+function moveFocus(event: KeyboardEvent<HTMLDivElement>, columns: number) {
   const offsets: Record<string, number> = {
     ArrowLeft: -1,
     ArrowRight: 1,
-    ArrowUp: -COLUMNS,
-    ArrowDown: COLUMNS,
+    ArrowUp: -columns,
+    ArrowDown: columns,
   };
   const offset = offsets[event.key];
   if (offset === undefined) {
@@ -47,12 +48,18 @@ function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
   }
 }
 
-/** Emoji memory: find all matching pairs (NH-11). */
-export function MemoryGame({ reducedMotion }: GameProps) {
+interface MemoryGameProps extends GameProps {
+  readonly level: MemoryLevel;
+}
+
+/** Mascot memory: find all matching pairs (NH-11). */
+export function MemoryGame({ level, reducedMotion, play }: MemoryGameProps) {
   const { t } = useI18n();
-  const [state, setState] = useState(() => createMemoryGame(rng));
+  const { pairs, columns } = MEMORY_LAYOUTS[level];
+  const [state, setState] = useState(() => createMemoryGame(rng, pairs));
   const mismatch = hasMismatch(state);
   const complete = isMemoryComplete(state);
+  const showResult = useDelayedFlag(complete, FINALE_MS);
   const boardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -72,66 +79,74 @@ export function MemoryGame({ reducedMotion }: GameProps) {
     };
   }, [mismatch, reducedMotion, state.moves]);
 
-  const flip = useCallback((index: number) => {
-    setState((current) => flipCard(current, index));
-  }, []);
+  const flip = (index: number) => {
+    const next = flipCard(state, index);
+    if (next === state) {
+      return;
+    }
+    const isPairTurned = next.moves > state.moves;
+    play(!isPairTurned ? "flip" : next.streak > 0 ? "match" : "mismatch");
+    setState(next);
+  };
 
-  if (complete) {
+  if (showResult) {
     return (
       <GameResult
-        emoji="🎉"
         message={t("game.memory.done", { moves: state.moves })}
+        stars={memoryStars(state.moves, level)}
+        scoreKey={memoryScoreKey(level)}
+        value={state.moves}
+        bestLabel="game.best.moves"
+        reducedMotion={reducedMotion}
+        play={play}
       />
     );
   }
 
+  const message = complete
+    ? t("game.memory.complete")
+    : mismatch && reducedMotion
+      ? t("game.memory.hint")
+      : state.streak > 1
+        ? t("game.memory.streak", { streak: state.streak })
+        : "";
   return (
     <div className="game-play">
-      <p className="game-status">
-        {t("game.memory.moves", { moves: state.moves })}
+      <div className="game-hud">
+        <span className="game-chip">
+          {t("game.memory.moves", { moves: state.moves })}
+        </span>
+        <span className="game-chip">
+          {t("game.memory.pairs", { found: pairsFound(state), pairs })}
+        </span>
+      </div>
+      <p className="memory-message" role="status">
+        {message}
       </p>
-      {mismatch && reducedMotion && (
-        <p className="game-hint" role="status">
-          {t("game.memory.hint")}
-        </p>
-      )}
       <div
         ref={boardRef}
         className="memory-board"
+        data-level={level}
+        data-complete={complete}
         role="group"
         aria-label={t("game.memory.board")}
-        onKeyDown={moveFocus}
+        onKeyDown={(event) => {
+          moveFocus(event, columns);
+        }}
       >
-        {state.cards.map((card, index) => {
-          const shown = card.matched || state.faceUp.includes(index);
-          const n = index + 1;
-          const label = card.matched
-            ? t("game.memory.cardMatched", { n, emoji: card.emoji })
-            : shown
-              ? t("game.memory.cardShown", { n, emoji: card.emoji })
-              : t("game.memory.cardHidden", { n });
-          return (
-            <button
-              // Cards never reorder, so the position is a stable key.
-              key={index}
-              type="button"
-              className={
-                card.matched
-                  ? "memory-card memory-card-matched"
-                  : shown
-                    ? "memory-card memory-card-shown"
-                    : "memory-card"
-              }
-              aria-label={label}
-              aria-disabled={card.matched}
-              onClick={() => {
-                flip(index);
-              }}
-            >
-              <span aria-hidden="true">{shown ? card.emoji : "❓"}</span>
-            </button>
-          );
-        })}
+        {state.cards.map((card, index) => (
+          <MemoryCardButton
+            // Cards never reorder, so the position is a stable key.
+            key={index}
+            card={card}
+            index={index}
+            faceUp={state.faceUp.includes(index)}
+            isMismatch={mismatch && state.faceUp.includes(index)}
+            onFlip={() => {
+              flip(index);
+            }}
+          />
+        ))}
       </div>
     </div>
   );

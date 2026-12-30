@@ -6,9 +6,10 @@ import {
   type SyntheticEvent,
 } from "react";
 import { checkAnswer } from "../../core/checkAnswer";
-import { acceptedAnswers, speechCodesFor } from "../../core/direction";
+import { speechCodesFor } from "../../core/direction";
 import {
   listeningFeedback,
+  listeningTask,
   resolveListeningResult,
 } from "../../core/listening";
 import { buildQuizQuestion } from "../../core/quiz";
@@ -55,7 +56,8 @@ function optionState(
 
 /**
  * Listening mode (NH-14): the app speaks the prompt-side word and the user picks or
- * types its translation in the other language. Remounted for every card, so all
+ * types it. Typing always asks for language B (FR-TRN-10): the translation, or the
+ * spoken word itself when that already was language B. Remounted for every card, so all
  * state resets. Replaying the audio or showing the word makes a correct answer `assisted`.
  */
 export function ListeningCard({
@@ -86,13 +88,17 @@ export function ListeningCard({
   // The timer and the Next button can both finish the card; only the first may answer.
   const finishedRef = useRef(false);
 
-  const codes = speechCodesFor(set, direction);
-  const promptLanguage = direction === "AtoB" ? set.langA : set.langB;
-  const answerLanguage = direction === "AtoB" ? set.langB : set.langA;
-  const playAudio = useListeningAudio(terms.prompt, codes.prompt);
+  const spokenLanguage = direction === "AtoB" ? set.langA : set.langB;
+  const task = listeningTask(card.pair, direction, inputMode === "typing");
+  const [meaningLanguage, answerLanguage] =
+    task.direction === "AtoB" ? [set.langA, set.langB] : [set.langB, set.langA];
+  const playAudio = useListeningAudio(
+    terms.prompt,
+    speechCodesFor(set, direction).prompt,
+  );
   const { speakThen } = useSpeech();
-  const answerText = terms.answer;
-  const answerCode = codes.answer;
+  const answerText = task.terms.answer;
+  const answerCode = speechCodesFor(set, task.direction).answer;
 
   const replay = useCallback(() => {
     setHelped(true);
@@ -207,7 +213,7 @@ export function ListeningCard({
     if (outcome !== null || typed.trim() === "") {
       return;
     }
-    const check = checkAnswer(typed, acceptedAnswers(terms), {
+    const check = checkAnswer(typed, task.accepted, {
       ignoreAccents: settings.ignoreAccents,
     });
     settle(check.result, null);
@@ -219,13 +225,13 @@ export function ListeningCard({
       ? null
       : t(
           `train.listening.${listeningFeedback(outcome.checked, outcome.result)}`,
-          { answer: terms.answer },
+          { answer: answerText },
         );
 
   return (
     <div className="session-card listening-card">
       <p className="session-card-label">
-        {t("train.listening.prompt", { lang: promptLanguage })}
+        {t("train.listening.prompt", { lang: spokenLanguage })}
       </p>
       <div className="session-card-actions">
         <button
@@ -249,13 +255,21 @@ export function ListeningCard({
               setRevealed(true);
             }}
           >
-            {t("train.listening.reveal")}
+            {/* In a dictation the spoken word is the answer, so help shows its meaning. */}
+            {task.isDictation
+              ? t("train.listening.revealMeaning")
+              : t("train.listening.reveal")}
           </button>
         )}
       </div>
       {revealed && !done && (
         <p className="session-card-term" role="status">
-          {t("train.listening.revealed", { answer: terms.prompt })}
+          {task.isDictation
+            ? t("train.listening.meaning", {
+                lang: meaningLanguage,
+                prompt: task.terms.prompt,
+              })
+            : t("train.listening.revealed", { answer: terms.prompt })}
         </p>
       )}
 
@@ -347,8 +361,8 @@ export function ListeningCard({
           </p>
           <p className="session-card-label">
             {t("train.listening.meaning", {
-              lang: promptLanguage,
-              prompt: terms.prompt,
+              lang: meaningLanguage,
+              prompt: task.terms.prompt,
             })}
           </p>
           <button

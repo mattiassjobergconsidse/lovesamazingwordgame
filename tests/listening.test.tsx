@@ -49,7 +49,7 @@ async function seedWords(
     langACode: "sv-SE",
     langBCode: "en-GB",
   },
-  directionMode: "AtoB" | "random" = "AtoB",
+  directionMode: "AtoB" | "BtoA" | "random" = "AtoB",
 ) {
   const { set, pairs } = setWithPairs("Week 1", words);
   await seedDatabase({
@@ -304,9 +304,7 @@ describe("listening mode", () => {
     expect(
       screen.queryByRole("button", { name: "Type it instead" }),
     ).toBeNull();
-    expect(
-      screen.getByLabelText("Type the word you heard (English)"),
-    ).toHaveFocus();
+    expect(screen.getByLabelText("Type the word (English)")).toHaveFocus();
     await user.keyboard("dog{Enter}");
 
     expect(screen.getByText("Correct! The word is dog")).toBeVisible();
@@ -332,7 +330,7 @@ describe("listening mode", () => {
     await startSession(user);
 
     await user.type(
-      screen.getByLabelText("Type the word you heard (English)"),
+      screen.getByLabelText("Type the word (English)"),
       "cog{Enter}",
     );
 
@@ -340,7 +338,7 @@ describe("listening mode", () => {
     await user.keyboard("{Enter}");
     // FR-TRN-7: a missed word comes back once.
     expect(
-      await screen.findByLabelText("Type the word you heard (English)"),
+      await screen.findByLabelText("Type the word (English)"),
     ).toBeVisible();
     const { progress } = await readLibrary();
     expect(progress[0]).toMatchObject({ wrong: 1 });
@@ -358,9 +356,7 @@ describe("listening mode", () => {
 
     await user.keyboard("car");
 
-    expect(
-      screen.getByLabelText("Type the word you heard (English)"),
-    ).toHaveValue("car");
+    expect(screen.getByLabelText("Type the word (English)")).toHaveValue("car");
     expect(speak).toHaveBeenCalledTimes(1);
   });
 
@@ -372,9 +368,7 @@ describe("listening mode", () => {
     await startSession(user);
 
     await user.click(screen.getByRole("button", { name: "Type it instead" }));
-    expect(
-      screen.getByLabelText("Type the word you heard (English)"),
-    ).toHaveFocus();
+    expect(screen.getByLabelText("Type the word (English)")).toHaveFocus();
     expect(screen.queryByRole("list", { name: /Choose the/ })).toBeNull();
 
     await user.click(
@@ -382,6 +376,57 @@ describe("listening mode", () => {
     );
     expect(
       screen.getByRole("list", { name: "Choose the word you heard (English)" }),
+    ).toBeVisible();
+  });
+
+  it("FR-TRN-10: when language B is spoken, typing means spelling that word", async () => {
+    const speak = stubSpeech();
+    await seedWords(WORDS, undefined, "BtoA");
+    const user = userEvent.setup();
+    render(<App />);
+    await startSession(user);
+    await waitFor(() => {
+      expect(speak).toHaveBeenCalledTimes(1);
+    });
+    const spoken = lastSpoken(speak);
+    const meaning = WORDS.find(([, b]) => b === spoken)?.[0] ?? "";
+    // Picking still trains the other way round.
+    expect(screen.getByRole("button", { name: meaning })).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Type it instead" }));
+    // Switching must not say the word again, and help must not give it away.
+    expect(speak).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "Show the word" })).toBeNull();
+    await user.type(
+      screen.getByLabelText("Type the word (English)"),
+      `${spoken}{Enter}`,
+    );
+
+    expect(screen.getByText(`Correct! The word is ${spoken}`)).toBeVisible();
+    expect(screen.getByText(`Meaning (Svenska): ${meaning}`)).toBeVisible();
+    expect(speak).toHaveBeenLastCalledWith(
+      expect.objectContaining({ text: spoken, lang: "en-GB" }),
+    );
+  });
+
+  it("FR-TRN-10: help in a dictation shows the meaning and counts as assisted", async () => {
+    stubSpeech();
+    await seedWords([["hund", "dog"]], undefined, "BtoA");
+    const user = userEvent.setup();
+    render(<App />);
+    await startSession(user);
+
+    await user.click(
+      screen.getByRole("button", { name: "Show the translation" }),
+    );
+    expect(screen.getByText("Meaning (Svenska): hund")).toBeVisible();
+    await user.type(
+      screen.getByLabelText("Type the word (English)"),
+      "dog{Enter}",
+    );
+
+    expect(
+      screen.getByText("Correct, with help. The word is dog"),
     ).toBeVisible();
   });
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { makePair } from "../../tests/factories";
 import {
   acceptedAnswers,
+  cardDirection,
   pickDirection,
   speechCodesFor,
   termsFor,
@@ -74,4 +75,28 @@ describe("termsFor", () => {
   it("FR-SET-7: acceptedAnswers lists the main answer first", () => {
     expect(acceptedAnswers(termsFor(pair, "AtoB"))).toEqual(["big", "large"]);
   });
+});
+
+describe("cardDirection", () => {
+  it.each(["writing", "hangman", "scramble"])(
+    "FR-TRN-10: %s always asks for the word in language B",
+    (mode) => {
+      expect(cardDirection(mode, false, "BtoA")).toBe("AtoB");
+      expect(cardDirection(mode, true, "BtoA")).toBe("AtoB");
+      expect(cardDirection(mode, false, "AtoB")).toBe("AtoB");
+    },
+  );
+
+  it("FR-TRN-10: a boss question is forced only when it is a typed one", () => {
+    expect(cardDirection("boss", true, "BtoA")).toBe("AtoB");
+    expect(cardDirection("boss", false, "BtoA")).toBe("BtoA");
+  });
+
+  it.each(["quiz", "flashcards", "speed", "truefalse", "matching"])(
+    "FR-TRN-3: %s keeps the picked direction",
+    (mode) => {
+      expect(cardDirection(mode, false, "BtoA")).toBe("BtoA");
+      expect(cardDirection(mode, false, "AtoB")).toBe("AtoB");
+    },
+  );
 });

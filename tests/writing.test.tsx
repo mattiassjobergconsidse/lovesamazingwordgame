@@ -63,6 +63,19 @@ describe("writing mode", () => {
     expect(screen.getByText("Prompt (Svenska)")).toBeVisible();
   });
 
+  it("FR-TRN-10: always asks for the word in language B, even when the direction would be B to A", async () => {
+    await seedWords([["hus", "house"]], { directionMode: "BtoA" });
+    const user = userEvent.setup();
+    render(<App />);
+
+    const input = await startSession(user);
+
+    expect(screen.getByText("Prompt (Svenska)")).toBeVisible();
+    expect(screen.getByText("hus")).toBeVisible();
+    await user.type(input, "house{Enter}");
+    expect(screen.getByText("Correct!")).toBeVisible();
+  });
+
   it("FR-WR-2, FR-WR-3: accepts a case-insensitive answer and advances automatically", async () => {
     await seedWords([["hus", "house"]]);
     const user = userEvent.setup({ delay: null });
@@ -177,14 +190,14 @@ describe("writing mode", () => {
   });
 
   it("FR-WR-2: an accent-only difference is almost, not correct", async () => {
-    await seedWords([["kött", "meat"]], { directionMode: "BtoA" });
+    await seedWords([["fik", "café"]]);
     const user = userEvent.setup();
     render(<App />);
     await user.click(await screen.findByRole("button", { name: "Start" }));
 
     await user.type(
-      screen.getByRole("textbox", { name: "Your answer (Svenska)" }),
-      "kott{Enter}",
+      screen.getByRole("textbox", { name: "Your answer (English)" }),
+      "cafe{Enter}",
     );
 
     expect(screen.getByText("Almost, check the accents")).toBeVisible();
@@ -197,17 +210,14 @@ describe("writing mode", () => {
   });
 
   it("FR-WR-2: ignores accent differences when the setting is on", async () => {
-    await seedWords([["kött", "meat"]], {
-      directionMode: "BtoA",
-      ignoreAccents: true,
-    });
+    await seedWords([["fik", "café"]], { ignoreAccents: true });
     const user = userEvent.setup();
     render(<App />);
     await user.click(await screen.findByRole("button", { name: "Start" }));
 
     await user.type(
-      screen.getByRole("textbox", { name: "Your answer (Svenska)" }),
-      "kott{Enter}",
+      screen.getByRole("textbox", { name: "Your answer (English)" }),
+      "cafe{Enter}",
     );
 
     expect(screen.getByText("Correct!")).toBeVisible();
