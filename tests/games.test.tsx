@@ -65,15 +65,31 @@ function reduceMotion() {
   );
 }
 
-/** Presses Start and waits until the 3-2-1 countdown has let the game begin. */
-async function startGame(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole("button", { name: "Start" }));
-  await waitFor(
-    () => {
-      expect(document.querySelector(".game-play")).not.toBeNull();
-    },
-    { timeout: 5000 },
-  );
+/** Lets `ms` of fake time pass and applies everything that happens meanwhile. */
+function advance(ms: number) {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+}
+
+/** How long each number of the 3-2-1-Go countdown is shown. */
+const COUNTDOWN_STEP_MS = 700;
+
+/**
+ * Presses Start and skips the countdown. From here the game runs on a fake
+ * clock, moved by {@link advance}, so no test depends on how fast the machine
+ * is. Tests that go on with `userEvent` or `findBy` switch back to the real
+ * clock first.
+ */
+async function startGame() {
+  const start = await screen.findByRole("button", { name: "Start" });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  fireEvent.click(start);
+  // One step per number: each timer is set by the render before it.
+  for (let step = 0; step < 4; step += 1) {
+    advance(COUNTDOWN_STEP_MS);
+  }
+  expect(document.querySelector(".game-play")).not.toBeNull();
 }
 
 /** The mascot shown on a memory card, e.g. "Volt"; the art is identical for both cards of a pair. */
@@ -178,6 +194,11 @@ describe("earning a play", () => {
       const prompt = promptText();
       await user.type(await answerBox(), answerFor(prompt));
       await user.click(screen.getByRole("button", { name: "Check" }));
+      // Next skips the wait before the automatic advance.
+      const next = screen.queryByRole("button", { name: "Next" });
+      if (next !== null) {
+        await user.click(next);
+      }
       await waitFor(() => {
         expect(
           promptText() !== prompt ||
@@ -351,18 +372,20 @@ describe("playing", () => {
     window.location.hash = "#/games/memory";
     grantPlay();
     await seedOneWord();
-    const user = userEvent.setup();
     render(<App />);
 
     const start = await screen.findByRole("button", { name: "Start" });
     expect(localStorage.getItem(GAME_UNLOCK_KEY)).not.toBeNull();
-    await user.click(start);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    fireEvent.click(start);
 
     expect(localStorage.getItem(GAME_UNLOCK_KEY)).toBeNull();
-    expect(screen.getByText("3")).toBeVisible();
-    expect(await screen.findByText("Go!", {}, { timeout: 4000 })).toBeVisible();
+    for (const step of ["3", "2", "1", "Go!"]) {
+      expect(screen.getByText(step)).toBeVisible();
+      advance(COUNTDOWN_STEP_MS);
+    }
     expect(
-      await screen.findAllByRole("button", { name: /^Card \d+, face down$/ }),
+      screen.getAllByRole("button", { name: /^Card \d+, face down$/ }),
     ).toHaveLength(12);
   });
 
@@ -375,7 +398,8 @@ describe("playing", () => {
     await screen.findByRole("button", { name: "Start" });
     expect(screen.queryByRole("link", { name: "Leave the game" })).toBeNull();
 
-    await startGame(user);
+    await startGame();
+    vi.useRealTimers();
     await user.click(screen.getByRole("link", { name: "Leave the game" }));
 
     expect(
@@ -405,12 +429,12 @@ describe("playing", () => {
       window.location.hash = `#/games/${game}`;
       grantPlay();
       await seedOneWord();
-      const user = userEvent.setup();
       const { container } = render(<App />);
       await screen.findByRole("button", { name: "Start" });
       expect(await axe(container)).toHaveNoViolations();
 
-      await startGame(user);
+      await startGame();
+      vi.useRealTimers();
 
       expect(await axe(container)).toHaveNoViolations();
     },
@@ -430,7 +454,8 @@ describe("memory", () => {
 
   it("NH-11: cards turn over and arrow keys move between them", async () => {
     const user = await openMemory();
-    await startGame(user);
+    await startGame();
+    vi.useRealTimers();
 
     const first = screen.getByRole("button", { name: "Card 1, face down" });
     expect(first).toHaveFocus();
@@ -454,7 +479,8 @@ describe("memory", () => {
     const user = await openMemory();
     expect(screen.getByRole("radio", { name: /Easy/ })).toBeChecked();
     await user.click(screen.getByRole("radio", { name: /Hard/ }));
-    await startGame(user);
+    await startGame();
+    vi.useRealTimers();
 
     expect(memoryCards()).toHaveLength(20);
     await user.keyboard("{ArrowDown}");
@@ -463,11 +489,8 @@ describe("memory", () => {
     ).toHaveFocus();
   });
 
-  it("NH-11: with reduced motion a mismatch stays until another card is picked", async () => {
-    reduceMotion();
-    const user = await openMemory();
-    await startGame(user);
-
+  /** Turns over two cards that do not match and returns the first one. */
+  function turnMismatch() {
     const [first, ...others] = memoryCards();
     const different = others.find(
       (card) => first !== undefined && pictureOf(card) !== pictureOf(first),
@@ -475,46 +498,45 @@ describe("memory", () => {
     if (first === undefined || different === undefined) {
       throw new Error("no two different cards");
     }
-    await user.click(first);
-    await user.click(different);
+    fireEvent.click(first);
+    fireEvent.click(different);
+    return first;
+  }
+
+  it("NH-11: with reduced motion a mismatch stays until another card is picked", async () => {
+    reduceMotion();
+    await openMemory();
+    await startGame();
+
+    const first = turnMismatch();
 
     expect(
       screen.getByText("Pick another card to turn these back."),
     ).toBeVisible();
-    await new Promise((resolve) => setTimeout(resolve, 1300));
+    advance(60_000);
     expect(first).not.toHaveAccessibleName("Card 1, face down");
   });
 
   it("NH-11: otherwise a mismatch turns back by itself", async () => {
-    const user = await openMemory();
-    await startGame(user);
-    const [first, ...others] = memoryCards();
-    const different = others.find(
-      (card) => first !== undefined && pictureOf(card) !== pictureOf(first),
-    );
-    if (first === undefined || different === undefined) {
-      throw new Error("no two different cards");
-    }
-    await user.click(first);
-    await user.click(different);
+    await openMemory();
+    await startGame();
 
-    await waitFor(
-      () => {
-        expect(first).toHaveAccessibleName("Card 1, face down");
-      },
-      { timeout: 3000 },
-    );
+    const first = turnMismatch();
+    expect(first).not.toHaveAccessibleName("Card 1, face down");
+    advance(1100);
+
+    expect(first).toHaveAccessibleName("Card 1, face down");
   });
 
   it("NH-11: finding every pair celebrates the board, then shows stars and the new best", async () => {
-    const user = await openMemory();
-    await startGame(user);
+    await openMemory();
+    await startGame();
 
     const pictures = new Set(memoryCards().map(pictureOf));
     for (const picture of pictures) {
       for (const card of memoryCards()) {
         if (pictureOf(card) === picture) {
-          await user.click(card);
+          fireEvent.click(card);
         }
       }
     }
@@ -522,12 +544,9 @@ describe("memory", () => {
     // The finished board stays for a moment instead of vanishing.
     expect(screen.getByText("You found them all!")).toBeVisible();
     expect(memoryCards()).toHaveLength(12);
+    advance(1800);
     expect(
-      await screen.findByRole(
-        "heading",
-        { name: "All pairs found in 6 moves!" },
-        { timeout: 4000 },
-      ),
+      screen.getByRole("heading", { name: "All pairs found in 6 moves!" }),
     ).toHaveFocus();
     expect(screen.getByRole("img", { name: "3 of 3 stars" })).toBeVisible();
     expect(screen.getByText(/New best!/)).toBeVisible();
@@ -543,21 +562,23 @@ describe("pattern pads", () => {
     window.location.hash = "#/games/simon";
     grantPlay();
     await seedOneWord();
-    const user = userEvent.setup();
     render(<App />);
-    await startGame(user);
-    return user;
+    await startGame();
   }
-  const yourTurn = () =>
-    screen.findByText(/^Your turn!/, {}, { timeout: 5000 });
+
+  /** Lets the pattern of the first round play to its end. */
+  function watchPattern() {
+    advance(2000);
+    expect(screen.getByText(/^Your turn!/)).toBeVisible();
+  }
 
   it("NH-11: a mistake costs a heart and the pattern is shown again", async () => {
-    const user = await playSimon();
+    await playSimon();
     expect(screen.getByText("Watch the pattern…")).toBeVisible();
-    await yourTurn();
+    watchPattern();
     expect(screen.getByText("Lives: ❤️❤️❤️")).toBeVisible();
 
-    await user.keyboard("3");
+    fireEvent.keyDown(window, { key: "3" });
 
     expect(screen.getByText("Lives: ❤️❤️")).toBeVisible();
     expect(screen.getByText("Oops! Watch it once more…")).toBeVisible();
@@ -565,29 +586,28 @@ describe("pattern pads", () => {
   });
 
   it("NH-11: the game ends with the last heart and the games lock again", async () => {
-    const user = await playSimon();
+    await playSimon();
     for (let mistake = 0; mistake < 3; mistake += 1) {
-      await yourTurn();
-      await user.keyboard("3");
+      watchPattern();
+      fireEvent.keyDown(window, { key: "3" });
     }
 
+    expect(screen.getByText("Out of hearts!")).toBeVisible();
+    advance(1200);
     expect(
-      await screen.findByText(
-        "Game over! You repeated 0 patterns.",
-        {},
-        { timeout: 3000 },
-      ),
+      screen.getByText("Game over! You repeated 0 patterns."),
     ).toBeVisible();
     expect(screen.getByRole("img", { name: "1 of 3 stars" })).toBeVisible();
-    await user.click(screen.getByRole("link", { name: "Back to games" }));
+    vi.useRealTimers();
+    await userEvent.click(screen.getByRole("link", { name: "Back to games" }));
     expect(await screen.findByText(/Locked\. Answer every word/)).toBeVisible();
   });
 
   it("NH-11: the pad buttons work and a correct pattern scores", async () => {
-    const user = await playSimon();
-    await yourTurn();
+    await playSimon();
+    watchPattern();
 
-    await user.click(screen.getByRole("button", { name: /^Blue/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Blue/ }));
 
     expect(screen.getByText("Round 2")).toBeVisible();
     expect(screen.getByText("Score: 10")).toBeVisible();
@@ -595,34 +615,44 @@ describe("pattern pads", () => {
 });
 
 describe("catch it", () => {
-  /** Starts with fake frames and timers, so a whole round runs in an instant. */
+  /** Longest step the game accepts, so a round needs as few frames as possible. */
+  const FRAME_MS = 50;
+  let pending: FrameRequestCallback | null = null;
+  let clock = 0;
+
+  /**
+   * Plays `ms` of the game frame by frame but renders only once at the end,
+   * which is what makes a whole round fast on any machine.
+   */
+  function play(ms: number) {
+    act(() => {
+      for (let played = 0; played < ms; played += FRAME_MS) {
+        clock += FRAME_MS;
+        const frame = pending;
+        pending = null;
+        frame?.(clock);
+      }
+    });
+  }
+
   async function playCatch(random: number) {
+    pending = null;
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((frame) => {
+      pending = frame;
+      return 1;
+    });
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {
+      pending = null;
+    });
     vi.spyOn(Math, "random").mockReturnValue(random);
     window.location.hash = "#/games/catch";
     grantPlay();
     await seedOneWord();
     render(<App />);
-    const start = await screen.findByRole("button", { name: "Start" });
-    vi.useFakeTimers({
-      toFake: [
-        "setTimeout",
-        "clearTimeout",
-        "requestAnimationFrame",
-        "cancelAnimationFrame",
-      ],
-    });
-    fireEvent.click(start);
-    // One step per countdown number: each timer is set by the render before it.
-    for (let step = 0; step < 4; step += 1) {
-      advance(700);
-    }
+    await startGame();
+    // The first frame only starts the clock of the game.
+    play(FRAME_MS);
     return screen.getByRole("application");
-  }
-
-  function advance(ms: number) {
-    act(() => {
-      vi.advanceTimersByTime(ms);
-    });
   }
 
   it("NH-11: catches fruit, builds a combo and ends when time is up", async () => {
@@ -631,14 +661,12 @@ describe("catch it", () => {
     expect(field).toHaveFocus();
     expect(screen.getByText("Score: 0")).toBeVisible();
 
-    for (let frame = 0; frame < 600; frame += 1) {
-      advance(16);
-    }
+    play(8_000);
     expect(screen.getByText("Combo x2")).toBeVisible();
 
-    while (screen.queryByText("Time’s up!") === null) {
-      advance(16);
-    }
+    play(50_000);
+    expect(screen.queryByText("Time’s up!")).toBeNull();
+    play(2_000);
     expect(screen.getByText("Time’s up!")).toBeVisible();
     advance(1500);
     expect(
@@ -652,16 +680,12 @@ describe("catch it", () => {
     // 0 drops bombs on the far left (margin 8), the basket starts in the middle.
     const field = await playCatch(0);
     fireEvent.keyDown(field, { key: "ArrowRight" });
-    for (let frame = 0; frame < 250; frame += 1) {
-      advance(16);
-    }
+    play(4_000);
     expect(screen.getByText("Lives: ❤️❤️❤️")).toBeVisible();
 
     fireEvent.keyUp(field, { key: "ArrowRight" });
     fireEvent.keyDown(field, { key: "ArrowLeft" });
-    while (screen.queryByText("Out of hearts!") === null) {
-      advance(16);
-    }
+    play(10_000);
 
     expect(screen.getByText("Out of hearts!")).toBeVisible();
     advance(1500);
@@ -680,13 +704,13 @@ describe("catch it", () => {
       field.querySelector<HTMLElement>(".catch-player")?.style.left;
 
     fireEvent.pointerMove(field, { pointerType: "touch", clientX: 60 });
-    advance(32);
+    play(FRAME_MS);
     expect(basketLeft()).toBe("50%");
     fireEvent.pointerDown(field, { pointerType: "touch", clientX: 60 });
-    advance(32);
+    play(FRAME_MS);
     expect(basketLeft()).toBe("30%");
     fireEvent.pointerMove(field, { pointerType: "mouse", clientX: 140 });
-    advance(32);
+    play(FRAME_MS);
     expect(basketLeft()).toBe("70%");
   });
 });
