@@ -4,8 +4,10 @@
 
 Love's Amazing Word Game is a language-independent web app for learning vocabulary ("glosor") from word pairs
 (e.g. Swedish ↔ English, but any two languages work). Users create multiple named word sets (e.g. one per week),
-choose the active set and practise it in five modes: flashcards, quiz, matching, writing and hangman. Spaced repetition
-(Leitner) decides which words to practise; the direction (A→B or B→A) is random per card.
+choose the active set and practise it in ten modes: flashcards, true or false, matching, quiz, word scramble, hangman,
+listening, writing, speed round and boss battle. Spaced repetition (Leitner) decides which words to practise. The
+direction (A→B or B→A) is random per card, except that a word the user types or spells is always in language B, the
+language being learned (`FR-TRN-10`).
 
 It solves a real problem: typical vocabulary apps are ad-heavy, require accounts or are not flexible enough for
 weekly word lists. Anyone can use it; all user data stays in the browser.
@@ -26,7 +28,7 @@ Must have (details in SPEC.md section 6):
 - Multiple word sets with mandatory, editable name and language labels; add/edit/remove word pairs
 - Active set selection before any training
 - Five training modes: flashcards, quiz, matching, writing, hangman
-- Spaced repetition ordering, random direction per card (can be forced in settings)
+- Spaced repetition ordering, random direction per card (can be forced in settings; typed words are always in language B)
 - Statistics per set
 - Import/export (JSON, CSV)
 - UI in Swedish and English (switchable)
@@ -118,6 +120,7 @@ Out of scope: accounts, backend, sync between devices, multiplayer, AI-generated
 │   ├── App.tsx
 │   ├── router.ts           # hand-written hash router
 │   ├── types.ts
+│   ├── assets/             # images bundled by Vite (mascots)
 │   ├── data/               # bundled example set (JSON)
 │   ├── i18n/               # sv.ts, en.ts, index.ts
 │   ├── core/               # pure logic (+ *.test.ts next to each file)
