@@ -10,6 +10,7 @@ import * as fileIo from "../storage/fileIo";
 import * as exportImport from "../storage/exportImport";
 import { useDatabase } from "./useDatabase";
 import { loadGameScores, saveGameScore } from "../storage/gameScoresStore";
+import { loadTriedGames, saveTriedGame } from "../storage/triedGamesStore";
 import { useDataExchange } from "./useDataExchange";
 import { useSettings } from "./useSettings";
 
@@ -262,6 +263,7 @@ describe("useDataExchange", () => {
       settings: makeSettings({ activeSetId: set.id }),
     });
     saveGameScore("catch", 120);
+    saveTriedGame("tower");
     const { result } = await renderReady();
 
     let reset = false;
@@ -271,6 +273,7 @@ describe("useDataExchange", () => {
 
     expect(reset).toBe(true);
     expect(loadGameScores()).toEqual({});
+    expect(loadTriedGames()).toEqual([]);
     expect(result.current.settings.settings.activeSetId).toBeNull();
   });
 

@@ -77,7 +77,9 @@
 .game-card {
   overflow: hidden;
 }
-.game-card h2,
+.game-card h3,
+.games-group,
+.games-free,
 .game-card p,
 .game-offer h2,
 .game-offer p,
@@ -100,6 +102,26 @@
 .game-card-locked .game-art {
   filter: grayscale(1);
   opacity: 0.6;
+}
+.games-group {
+  margin-block-end: var(--space-2);
+}
+.games-free {
+  padding: var(--space-2) var(--space-3);
+  font-weight: 700;
+  color: var(--game-ink);
+  background: var(--game-yellow);
+  border-radius: var(--radius-lg);
+}
+.games-surprise {
+  align-self: flex-start;
+}
+.game-new {
+  padding: 0 var(--space-2);
+  font-size: 0.85rem;
+  color: var(--game-ink);
+  background: var(--game-yellow);
+  border-radius: 999px;
 }
 .game-offer {
   border: 2px solid var(--color-accent);
@@ -129,6 +151,42 @@
 }
 .game-art[data-game="simon"] {
   background: linear-gradient(var(--game-blue), var(--game-ink));
+}
+.game-art[data-game="tower"] {
+  background: linear-gradient(var(--game-sky), var(--game-sky-light));
+}
+.game-art[data-game="dragon"] {
+  gap: 0;
+  background: linear-gradient(var(--game-hill), var(--game-grass));
+}
+.game-art[data-game="four"] {
+  background: linear-gradient(var(--game-sky), var(--game-blue));
+}
+.game-art-tower {
+  block-size: 100%;
+}
+.game-art-tail {
+  inline-size: 2.25rem;
+  aspect-ratio: 1;
+  margin-inline-end: -0.35rem;
+  background: var(--game-sky);
+  border: 2px solid var(--game-ink);
+  border-radius: 50%;
+}
+.game-art-tail:first-child {
+  inline-size: 1.75rem;
+}
+.game-art-drake {
+  z-index: 1;
+  inline-size: 5rem;
+  margin-inline-end: var(--space-2);
+}
+.game-art-discs {
+  display: flex;
+  gap: 0.25rem;
+}
+.game-art-discs > .four-disc {
+  inline-size: 2.5rem;
 }
 .game-art .catch-item-art {
   inline-size: 3.5rem;
@@ -504,7 +562,7 @@
 .catch-clouds {
   animation: catch-drift 24s ease-in-out infinite alternate;
 }
-.catch-badges {
+.game-badges {
   position: absolute;
   z-index: 1;
   inset-block-start: var(--space-2);
@@ -514,7 +572,7 @@
   justify-content: center;
   gap: var(--space-1);
 }
-.catch-badge {
+.game-badge {
   padding: 0 var(--space-2);
   font-weight: 800;
   color: var(--game-ink);
@@ -522,11 +580,11 @@
   border: 2px solid var(--game-ink);
   border-radius: 999px;
 }
-.catch-badge-combo {
+.game-badge-combo {
   background: var(--game-yellow);
   animation: game-pop 350ms var(--ease-bounce);
 }
-.catch-banner {
+.game-banner {
   position: absolute;
   inset-inline: 0;
   inset-block-start: 32%;

@@ -165,17 +165,17 @@ export function CatchGame({ reducedMotion, play }: GameProps) {
         onPointerMove={onPointer}
       >
         <CatchScene />
-        <div className="catch-badges">
+        <div className="game-badges">
           {multiplier > 1 && (
-            <span key={multiplier} className="catch-badge catch-badge-combo">
+            <span key={multiplier} className="game-badge game-badge-combo">
               {t("game.catch.combo", { multiplier })}
             </span>
           )}
           {state.magnetMs > 0 && (
-            <span className="catch-badge">{t("game.catch.magnet")}</span>
+            <span className="game-badge">{t("game.catch.magnet")}</span>
           )}
           {state.slowMs > 0 && (
-            <span className="catch-badge">{t("game.catch.slow")}</span>
+            <span className="game-badge">{t("game.catch.slow")}</span>
           )}
         </div>
         <CatchPlayer
@@ -208,10 +208,10 @@ export function CatchGame({ reducedMotion, play }: GameProps) {
           </span>
         ))}
         {rush && state.elapsedMs < config.durationMs - config.rushMs + 1800 && (
-          <p className="catch-banner">{t("game.catch.rush")}</p>
+          <p className="game-banner">{t("game.catch.rush")}</p>
         )}
         {!playing && (
-          <p className="catch-banner">
+          <p className="game-banner">
             {state.lives > 0 ? t("game.catch.timeUp") : t("game.catch.noLives")}
           </p>
         )}

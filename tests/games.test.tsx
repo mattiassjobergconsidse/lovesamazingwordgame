@@ -1,10 +1,4 @@
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -14,6 +8,17 @@ import { saveGoalRewardDate } from "../src/storage/goalRewardStore";
 import { localDateKey } from "../src/core/activity";
 import { GAME_UNLOCK_KEY } from "../src/storage/gameUnlockStore";
 import { deleteAppDatabase, makeSettings } from "./factories";
+import {
+  COUNTDOWN_STEP_MS,
+  FRAME_MS,
+  advance,
+  grantPlay,
+  playFrames,
+  reduceMotion,
+  seedOneWord,
+  startGame,
+  stubFrames,
+} from "./gameHelpers";
 import { seedDatabase, setWithPairs } from "./seed";
 
 beforeEach(() => {
@@ -36,62 +41,6 @@ async function seedWords(words: [string, string][]) {
   });
 }
 
-async function seedOneWord(uiLanguage: "en" | "sv" = "en") {
-  const { set, pairs } = setWithPairs("Week 1", [["hus", "house"]]);
-  await seedDatabase({
-    sets: [set],
-    pairs,
-    settings: makeSettings({
-      activeSetId: set.id,
-      directionMode: "AtoB",
-      uiLanguage,
-    }),
-  });
-}
-
-function grantPlay() {
-  localStorage.setItem(GAME_UNLOCK_KEY, JSON.stringify({ earnedAt: 1 }));
-}
-
-function reduceMotion() {
-  vi.spyOn(window, "matchMedia").mockImplementation(
-    (query) =>
-      ({
-        matches: query.includes("prefers-reduced-motion"),
-        media: query,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-      }) as unknown as MediaQueryList,
-  );
-}
-
-/** Lets `ms` of fake time pass and applies everything that happens meanwhile. */
-function advance(ms: number) {
-  act(() => {
-    vi.advanceTimersByTime(ms);
-  });
-}
-
-/** How long each number of the 3-2-1-Go countdown is shown. */
-const COUNTDOWN_STEP_MS = 700;
-
-/**
- * Presses Start and skips the countdown. From here the game runs on a fake
- * clock, moved by {@link advance}, so no test depends on how fast the machine
- * is. Tests that go on with `userEvent` or `findBy` switch back to the real
- * clock first.
- */
-async function startGame() {
-  const start = await screen.findByRole("button", { name: "Start" });
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  fireEvent.click(start);
-  // One step per number: each timer is set by the render before it.
-  for (let step = 0; step < 4; step += 1) {
-    advance(COUNTDOWN_STEP_MS);
-  }
-  expect(document.querySelector(".game-play")).not.toBeNull();
-}
-
 /** The mascot shown on a memory card, e.g. "Volt"; the art is identical for both cards of a pair. */
 function pictureOf(card: HTMLElement) {
   return card.querySelector("img")?.getAttribute("src") ?? "";
@@ -100,7 +49,7 @@ function pictureOf(card: HTMLElement) {
 const memoryCards = () => screen.getAllByRole("button", { name: /^Card \d+/ });
 
 describe("games hub", () => {
-  it("NH-11: shows all three games locked with the requirement", async () => {
+  it("NH-11: shows the earned games locked with the requirement", async () => {
     await seedOneWord();
     render(<App />);
 
@@ -114,7 +63,7 @@ describe("games hub", () => {
     expect(screen.queryByRole("link", { name: "Play" })).toBeNull();
   });
 
-  it("NH-11: shows Play links for every game while a play is saved", async () => {
+  it("NH-11: shows Play links while a play is saved", async () => {
     grantPlay();
     await seedOneWord();
     render(<App />);
@@ -615,35 +564,8 @@ describe("pattern pads", () => {
 });
 
 describe("catch it", () => {
-  /** Longest step the game accepts, so a round needs as few frames as possible. */
-  const FRAME_MS = 50;
-  let pending: FrameRequestCallback | null = null;
-  let clock = 0;
-
-  /**
-   * Plays `ms` of the game frame by frame but renders only once at the end,
-   * which is what makes a whole round fast on any machine.
-   */
-  function play(ms: number) {
-    act(() => {
-      for (let played = 0; played < ms; played += FRAME_MS) {
-        clock += FRAME_MS;
-        const frame = pending;
-        pending = null;
-        frame?.(clock);
-      }
-    });
-  }
-
   async function playCatch(random: number) {
-    pending = null;
-    vi.spyOn(window, "requestAnimationFrame").mockImplementation((frame) => {
-      pending = frame;
-      return 1;
-    });
-    vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {
-      pending = null;
-    });
+    stubFrames();
     vi.spyOn(Math, "random").mockReturnValue(random);
     window.location.hash = "#/games/catch";
     grantPlay();
@@ -651,7 +573,7 @@ describe("catch it", () => {
     render(<App />);
     await startGame();
     // The first frame only starts the clock of the game.
-    play(FRAME_MS);
+    playFrames(FRAME_MS);
     return screen.getByRole("application");
   }
 
@@ -661,12 +583,12 @@ describe("catch it", () => {
     expect(field).toHaveFocus();
     expect(screen.getByText("Score: 0")).toBeVisible();
 
-    play(8_000);
+    playFrames(8_000);
     expect(screen.getByText("Combo x2")).toBeVisible();
 
-    play(50_000);
+    playFrames(50_000);
     expect(screen.queryByText("Time’s up!")).toBeNull();
-    play(2_000);
+    playFrames(2_000);
     expect(screen.getByText("Time’s up!")).toBeVisible();
     advance(1500);
     expect(
@@ -680,12 +602,12 @@ describe("catch it", () => {
     // 0 drops bombs on the far left (margin 8), the basket starts in the middle.
     const field = await playCatch(0);
     fireEvent.keyDown(field, { key: "ArrowRight" });
-    play(4_000);
+    playFrames(4_000);
     expect(screen.getByText("Lives: ❤️❤️❤️")).toBeVisible();
 
     fireEvent.keyUp(field, { key: "ArrowRight" });
     fireEvent.keyDown(field, { key: "ArrowLeft" });
-    play(10_000);
+    playFrames(10_000);
 
     expect(screen.getByText("Out of hearts!")).toBeVisible();
     advance(1500);
@@ -704,13 +626,13 @@ describe("catch it", () => {
       field.querySelector<HTMLElement>(".catch-player")?.style.left;
 
     fireEvent.pointerMove(field, { pointerType: "touch", clientX: 60 });
-    play(FRAME_MS);
+    playFrames(FRAME_MS);
     expect(basketLeft()).toBe("50%");
     fireEvent.pointerDown(field, { pointerType: "touch", clientX: 60 });
-    play(FRAME_MS);
+    playFrames(FRAME_MS);
     expect(basketLeft()).toBe("30%");
     fireEvent.pointerMove(field, { pointerType: "mouse", clientX: 140 });
-    play(FRAME_MS);
+    playFrames(FRAME_MS);
     expect(basketLeft()).toBe("70%");
   });
 });

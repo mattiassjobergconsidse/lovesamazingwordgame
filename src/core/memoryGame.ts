@@ -1,12 +1,13 @@
 import type { MascotId } from "../types";
+import { GAME_LEVELS, type GameLevel } from "./gameLevel";
 import { MASCOT_IDS } from "./mascots";
 import { shuffle, type Rng } from "./shuffle";
 
 /** Board sizes the player can choose between, from easy to hard. */
-export const MEMORY_LEVELS = ["easy", "medium", "hard"] as const;
+export const MEMORY_LEVELS = GAME_LEVELS;
 
 /** Identifier of one board size. */
-export type MemoryLevel = (typeof MEMORY_LEVELS)[number];
+export type MemoryLevel = GameLevel;
 
 /** Number of pairs and columns of a board. */
 export interface MemoryLayout {

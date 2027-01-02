@@ -1,12 +1,18 @@
 import type { CatchConfig } from "./catchGame";
+import { DRAGON_GOAL } from "./dragonGame";
+import { matchResult, type FourState } from "./fourGame";
 import type { GameId } from "./gameUnlock";
 import { MEMORY_LAYOUTS, MEMORY_LEVELS, type MemoryLevel } from "./memoryGame";
 import { SIMON_MAX_ROUNDS } from "./simonGame";
+import { TOWER_GOAL } from "./towerGame";
 
 /** A best result is kept for each of these; Memory has one per board size. */
 export const SCORE_KEYS = [
   "catch",
   "simon",
+  "tower",
+  "dragon",
+  "four",
   "memory-easy",
   "memory-medium",
   "memory-hard",
@@ -28,7 +34,7 @@ export function memoryScoreKey(level: MemoryLevel): ScoreKey {
 
 /** Memory counts moves, so there the lower number wins. */
 function isLowerBetter(key: ScoreKey): boolean {
-  return key !== "catch" && key !== "simon";
+  return key.startsWith("memory-");
 }
 
 /**
@@ -94,12 +100,36 @@ export function catchStars(score: number, config: CatchConfig): Stars {
   return score >= three ? 3 : score >= two ? 2 : 1;
 }
 
-/** Stars for a Simon game: three for winning, two from half-way. */
-export function simonStars(rounds: number): Stars {
-  if (rounds >= SIMON_MAX_ROUNDS) {
+/** Three stars for reaching the goal of a game, two from half-way. */
+function goalStars(reached: number, goal: number): Stars {
+  if (reached >= goal) {
     return 3;
   }
-  return rounds >= SIMON_MAX_ROUNDS / 2 ? 2 : 1;
+  return reached >= goal / 2 ? 2 : 1;
+}
+
+/** Stars for a Simon game, by patterns repeated. */
+export function simonStars(rounds: number): Stars {
+  return goalStars(rounds, SIMON_MAX_ROUNDS);
+}
+
+/** Stars for a Tower Stack game, by floors built. */
+export function towerStars(floors: number): Stars {
+  return goalStars(floors, TOWER_GOAL);
+}
+
+/** Stars for a Hungry Dragon game, by treats eaten. */
+export function dragonStars(eaten: number): Stars {
+  return goalStars(eaten, DRAGON_GOAL);
+}
+
+/** Stars for a Four in a Row match: three for winning it, two for a tie or a won round. */
+export function fourStars(state: FourState): Stars {
+  const result = matchResult(state);
+  if (result === "won") {
+    return 3;
+  }
+  return result === "draw" || state.playerWins > 0 ? 2 : 1;
 }
 
 /** Stars for a Memory board, by moves needed per pair. */

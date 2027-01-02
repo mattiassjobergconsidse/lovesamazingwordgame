@@ -1,5 +1,12 @@
-/** The unlockable mini-games (NH-11). */
-export const GAME_IDS = ["memory", "catch", "simon"] as const;
+/** The unlockable mini-games (NH-11, NH-20). */
+export const GAME_IDS = [
+  "memory",
+  "catch",
+  "simon",
+  "tower",
+  "dragon",
+  "four",
+] as const;
 
 /** Identifier of one mini-game. */
 export type GameId = (typeof GAME_IDS)[number];
@@ -9,7 +16,58 @@ export const GAME_EMOJIS: Readonly<Record<GameId, string>> = {
   memory: "🧠",
   catch: "🧺",
   simon: "🎵",
+  tower: "🏗️",
+  dragon: "🐲",
+  four: "🔴",
 };
+
+/** One kind of game on the Games page. */
+export type GameGroupId = "action" | "timing" | "thinking";
+
+/** The games by kind, in display order; every game is in exactly one group (NH-20). */
+export const GAME_GROUPS: readonly {
+  readonly id: GameGroupId;
+  readonly games: readonly GameId[];
+}[] = [
+  { id: "action", games: ["catch", "dragon"] },
+  { id: "timing", games: ["tower"] },
+  { id: "thinking", games: ["memory", "simon", "four"] },
+];
+
+/** Games that can be tried once without an earned play (NH-20). */
+const FREE_TRY_GAMES: readonly GameId[] = ["tower", "dragon", "four"];
+
+/** How a game can be played now: as the free first try, with an earned play, or not at all. */
+export type GameAccess = "free" | "earned" | "locked";
+
+/**
+ * Decides how a game can be played. The free try goes first, so an earned play is never wasted on it.
+ *
+ * @param game The game.
+ * @param unlock The earned play, `null` when there is none.
+ * @param tried Games whose free try has been used.
+ */
+export function gameAccess(
+  game: GameId,
+  unlock: GameUnlock | null,
+  tried: readonly GameId[],
+): GameAccess {
+  if (FREE_TRY_GAMES.includes(game) && !tried.includes(game)) {
+    return "free";
+  }
+  return unlock === null ? "locked" : "earned";
+}
+
+/**
+ * Validates the stored list of tried games, dropping anything unknown.
+ *
+ * @param value Anything read from storage.
+ */
+export function parseTriedGames(value: unknown): readonly GameId[] {
+  return Array.isArray(value)
+    ? GAME_IDS.filter((game) => value.includes(game))
+    : [];
+}
 
 /** Whether `value` is the ID of a mini-game. */
 export function isGameId(value: unknown): value is GameId {

@@ -1,0 +1,147 @@
+/* Four in a row (NH-20). */
+.four-rival {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  /* Room for two lines, so the board does not move when the rival speaks. */
+  min-block-size: 4rem;
+}
+.four-rival > img {
+  flex: none;
+  inline-size: 4rem;
+  block-size: 4rem;
+  object-fit: contain;
+}
+.four-rival[data-mood="lost"] > img {
+  animation: four-cheer 300ms ease-in-out 6 alternate;
+}
+.four-rival[data-mood="won"] > img {
+  filter: grayscale(0.6);
+  transform: rotate(-8deg);
+}
+.four-rival > p {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font-weight: 700;
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) 0;
+}
+.four-board {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  inline-size: 100%;
+  max-inline-size: clamp(16rem, (100svh - 24rem) * 7 / 6, 34rem);
+  padding: 2%;
+  background: linear-gradient(
+    var(--game-blue),
+    color-mix(in srgb, var(--game-blue) 75%, var(--game-ink))
+  );
+  border: 3px solid var(--game-ink);
+  border-radius: var(--radius-lg);
+}
+.four-column {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  padding: 0;
+  overflow: hidden;
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.four-column[aria-disabled="true"] {
+  cursor: default;
+}
+.four-column:focus-visible {
+  outline-color: var(--game-yellow);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .four-column[aria-disabled="false"]:hover {
+    background: color-mix(in srgb, var(--game-white) 25%, transparent);
+  }
+}
+.four-hole {
+  display: block;
+  inline-size: 84%;
+  aspect-ratio: 1;
+  margin: 8%;
+  background: color-mix(in srgb, var(--game-blue) 35%, var(--game-ink));
+  border-radius: 50%;
+}
+.four-disc {
+  --disc: var(--game-yellow);
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  aspect-ratio: 1;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--disc) 45%, var(--game-white)) 58%,
+    var(--disc) 62%
+  );
+  border: 2px solid var(--game-ink);
+  border-radius: 50%;
+}
+.four-disc[data-side="rival"] {
+  --disc: var(--game-red);
+}
+.four-disc > img {
+  inline-size: 78%;
+  block-size: 78%;
+  object-fit: contain;
+}
+.four-disc[data-new="true"] {
+  animation: four-drop 420ms cubic-bezier(0.5, 0, 0.9, 0.6);
+}
+.four-disc[data-win="true"] {
+  box-shadow: 0 0 0 3px var(--game-white);
+  animation: four-win 450ms ease-in-out 450ms infinite alternate;
+}
+.four-next {
+  min-block-size: var(--tap-size);
+}
+
+/* Each hole is 100/84 of a disc high, including its margin. */
+@keyframes four-drop {
+  from {
+    transform: translateY(-600%);
+  }
+  75% {
+    transform: none;
+  }
+  88% {
+    transform: translateY(-12%);
+  }
+}
+@keyframes four-win {
+  to {
+    transform: scale(0.82);
+  }
+}
+@keyframes four-cheer {
+  to {
+    transform: translateY(-0.5rem) rotate(6deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .four-rival[data-mood="won"] > img {
+    transform: none;
+  }
+}
+@media (max-height: 30rem) {
+  .four-board {
+    max-inline-size: clamp(12rem, (100svh - 9rem) * 7 / 6, 34rem);
+  }
+  .four-rival {
+    min-block-size: 2.5rem;
+  }
+  .four-rival > img {
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+  }
+}

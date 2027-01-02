@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { GAME_EMOJIS, type GameId } from "../../core/gameUnlock";
-import type { MemoryLevel } from "../../core/memoryGame";
+import type { GameLevel } from "../../core/gameLevel";
+import { MEMORY_LAYOUTS } from "../../core/memoryGame";
 import { useGameSound } from "../../hooks/useGameSound";
-import { useGameUnlock } from "../../hooks/useGameUnlock";
+import { useGameAccess } from "../../hooks/useGameAccess";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { useI18n } from "../../i18n";
 import { routeToHash } from "../../router";
@@ -10,12 +11,15 @@ import { AppErrorBoundary } from "../common/AppErrorBoundary";
 import "../common/common.css";
 import { CatchGame } from "./CatchGame";
 import { Countdown } from "./Countdown";
+import { DragonGame } from "./DragonGame";
+import { FourGame } from "./FourGame";
 import { GameArt } from "./GameArt";
 import type { GameProps } from "./gameProps";
 import { LevelPicker } from "./LevelPicker";
 import { MemoryGame } from "./MemoryGame";
 import { SimonGame } from "./SimonGame";
 import { SoundToggle } from "./SoundToggle";
+import { TowerGame } from "./TowerGame";
 import "./games.css";
 
 interface GameScreenProps {
@@ -23,7 +27,7 @@ interface GameScreenProps {
 }
 
 interface GameBodyProps extends GameScreenProps, GameProps {
-  readonly level: MemoryLevel;
+  readonly level: GameLevel;
 }
 
 function GameBody({ game, level, ...props }: GameBodyProps) {
@@ -34,23 +38,31 @@ function GameBody({ game, level, ...props }: GameBodyProps) {
       return <CatchGame {...props} />;
     case "simon":
       return <SimonGame {...props} />;
+    case "tower":
+      return <TowerGame {...props} />;
+    case "dragon":
+      return <DragonGame {...props} />;
+    case "four":
+      return <FourGame level={level} {...props} />;
   }
 }
 
 /**
  * One mini-game: instructions, a countdown, then the game. Pressing Start uses
- * up the unlocked play, so a skipped unlock survives until it is really played (NH-11).
+ * up the free try or the earned play, so a skipped unlock survives until it is
+ * really played (NH-11, NH-20).
  */
 export function GameScreen({ game }: GameScreenProps) {
   const { t } = useI18n();
-  const { unlock, consume } = useGameUnlock();
+  const { accessTo, start } = useGameAccess();
+  const access = accessTo(game);
   const reducedMotion = useReducedMotion();
   const { play, ...sound } = useGameSound();
   const [phase, setPhase] = useState<"ready" | "countdown" | "playing">(
     "ready",
   );
   const screenRef = useRef<HTMLDivElement>(null);
-  const [level, setLevel] = useState<MemoryLevel>("easy");
+  const [level, setLevel] = useState<GameLevel>("easy");
 
   useEffect(() => {
     // The app header fills a third of a phone screen, so make room for the game.
@@ -100,7 +112,7 @@ export function GameScreen({ game }: GameScreenProps) {
           }}
         />
       )}
-      {phase === "ready" && unlock === null && (
+      {phase === "ready" && access === "locked" && (
         <>
           <p>{t("game.locked")}</p>
           <a
@@ -111,25 +123,42 @@ export function GameScreen({ game }: GameScreenProps) {
           </a>
         </>
       )}
-      {phase === "ready" && unlock !== null && (
+      {phase === "ready" && access !== "locked" && (
         <div className="game-intro card">
           <GameArt game={game} />
           <p className="game-intro-text">{t(`game.${game}.desc`)}</p>
           <p>{t(`game.${game}.how`)}</p>
           {game === "memory" && (
-            <LevelPicker level={level} onChange={setLevel} />
+            <LevelPicker
+              level={level}
+              onChange={setLevel}
+              describe={(option) =>
+                t("game.memory.level.cards", {
+                  cards: MEMORY_LAYOUTS[option].pairs * 2,
+                })
+              }
+            />
+          )}
+          {game === "four" && (
+            <LevelPicker
+              level={level}
+              onChange={setLevel}
+              describe={(option) => t(`game.four.level.${option}`)}
+            />
           )}
           <button
             type="button"
             className="button game-start"
             onClick={() => {
-              consume();
+              start(game);
               setPhase("countdown");
             }}
           >
             {t("game.start")}
           </button>
-          <p className="game-hint">{t("game.start.once")}</p>
+          <p className="game-hint">
+            {t(access === "free" ? "game.start.free" : "game.start.once")}
+          </p>
         </div>
       )}
     </div>

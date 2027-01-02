@@ -1,0 +1,134 @@
+/* Hungry dragon (NH-20). */
+.dragon-area {
+  --cell: calc(100% / 12);
+  position: relative;
+  overflow: hidden;
+  inline-size: 100%;
+  max-inline-size: clamp(15rem, 100svh - 18rem, 32rem);
+  aspect-ratio: 1;
+  /* A checked meadow shows the cells without drawing any lines. */
+  background: repeating-conic-gradient(
+      var(--game-grass) 0 25%,
+      color-mix(in srgb, var(--game-grass) 82%, var(--game-hill)) 0 50%
+    )
+    0 0 / calc(200% / 12) calc(200% / 12);
+  border: 3px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  touch-action: none;
+  user-select: none;
+}
+.dragon-area[data-hit="true"] {
+  animation: catch-shake 400ms linear 1;
+}
+.dragon-area > .game-banner {
+  inset-block-start: 10%;
+  font-size: clamp(1.25rem, 6svh, 2.25rem);
+}
+.dragon-piece {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: grid;
+  place-items: center;
+  inline-size: var(--cell);
+  block-size: var(--cell);
+  pointer-events: none;
+}
+.dragon-piece > :is(svg, img) {
+  inline-size: 100%;
+  block-size: 100%;
+}
+.dragon-piece[data-kind="body"]::before {
+  content: "";
+  inline-size: 92%;
+  block-size: 92%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    var(--game-sky-light),
+    var(--game-sky) 45%,
+    var(--game-blue)
+  );
+  border: 2px solid var(--game-ink);
+  border-radius: 50%;
+}
+.dragon-piece[data-kind="head"] > img {
+  filter: drop-shadow(0 0 2px var(--game-ink));
+}
+.dragon-piece[data-kind="treat"] > svg {
+  animation: dragon-treat 600ms ease-in-out infinite alternate;
+}
+.dragon-piece[data-kind="star"] > svg {
+  filter: drop-shadow(0 0 0.4rem var(--game-white));
+  animation: dragon-treat 250ms ease-in-out infinite alternate;
+}
+.dragon-piece[data-kind="rock"] > svg {
+  animation: game-pop 400ms var(--ease-bounce);
+}
+
+/* Arrow buttons only where there is no precise pointer, and so maybe no keyboard. */
+.dragon-pad {
+  display: none;
+}
+@media (pointer: coarse) {
+  .dragon-pad {
+    display: grid;
+    grid-template-columns: repeat(3, 3.75rem);
+    gap: var(--space-1);
+  }
+  .dragon-play > .game-hint {
+    display: none;
+  }
+}
+.dragon-pad-button {
+  block-size: 3rem;
+  padding: 0;
+  font-size: 1.4rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  touch-action: none;
+  user-select: none;
+}
+.dragon-pad-button:active {
+  background: color-mix(
+    in srgb,
+    var(--color-primary) 25%,
+    var(--color-surface)
+  );
+}
+.dragon-pad-button[data-direction="up"] {
+  grid-column: 2;
+}
+.dragon-pad-button[data-direction="left"] {
+  grid-column: 1;
+  grid-row: 2;
+}
+.dragon-pad-button[data-direction="right"] {
+  grid-column: 3;
+  grid-row: 2;
+}
+.dragon-pad-button[data-direction="down"] {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+@keyframes dragon-treat {
+  to {
+    transform: scale(1.15);
+  }
+}
+
+@media (max-height: 30rem) {
+  .dragon-play {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: center;
+  }
+  .dragon-play > .game-hud {
+    grid-column: 1 / -1;
+  }
+  .dragon-area {
+    inline-size: clamp(9rem, 100svh - 5rem, 32rem);
+  }
+}

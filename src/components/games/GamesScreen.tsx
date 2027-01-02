@@ -1,53 +1,72 @@
 import { featuredScore } from "../../core/gameScore";
-import { GAME_IDS } from "../../core/gameUnlock";
+import { GAME_GROUPS, GAME_IDS, type GameId } from "../../core/gameUnlock";
+import { useGameAccess } from "../../hooks/useGameAccess";
 import { useGameScores } from "../../hooks/useGameScores";
-import { useGameUnlock } from "../../hooks/useGameUnlock";
 import { useI18n } from "../../i18n";
-import { routeToHash } from "../../router";
+import { navigate } from "../../router";
 import "../common/common.css";
-import { GameArt } from "./GameArt";
-import { GameBestLabel } from "./GameBestLabel";
+import { GameCard } from "./GameCard";
 import "./games.css";
 
-/** Hub of the three mini-games: locked until a perfect session earns one play (NH-11). */
+/** Opens one of the games that can be played right now. */
+function openRandomGame(games: readonly GameId[]) {
+  const game = games[Math.floor(Math.random() * games.length)];
+  if (game !== undefined) {
+    navigate({ name: "game", game });
+  }
+}
+
+/**
+ * Hub of the mini-games, grouped by kind. They are locked until a play is
+ * earned, apart from the free first try of the newer ones (NH-11, NH-20).
+ */
 export function GamesScreen() {
   const { t } = useI18n();
-  const { unlock } = useGameUnlock();
+  const { hasPlay, accessTo } = useGameAccess();
   const scores = useGameScores();
-  const unlocked = unlock !== null;
+  const playable = GAME_IDS.filter((game) => accessTo(game) !== "locked");
 
   return (
     <div className="games-screen">
       <h1 tabIndex={-1}>{t("nav.games")}</h1>
       <p className="games-summary" role="status">
-        {unlocked ? t("games.ready") : t("games.locked")}
+        {t(hasPlay ? "games.ready" : "games.locked")}
       </p>
-      <ul className="games-grid" aria-label={t("games.list")}>
-        {GAME_IDS.map((game) => (
-          <li
-            key={game}
-            className={
-              unlocked ? "game-card card" : "game-card card game-card-locked"
-            }
-            data-testid={`game-${game}`}
-          >
-            <GameArt game={game} />
-            <h2>{t(`game.${game}.name`)}</h2>
-            <p>{t(`game.${game}.desc`)}</p>
-            <GameBestLabel featured={featuredScore(game, scores)} />
-            {unlocked ? (
-              <a className="button" href={routeToHash({ name: "game", game })}>
-                {t("game.play")}
-              </a>
-            ) : (
-              <p className="game-card-status">
-                <span aria-hidden="true">🔒 </span>
-                {t("games.status.locked")}
-              </p>
-            )}
-          </li>
-        ))}
-      </ul>
+      {GAME_IDS.some((game) => accessTo(game) === "free") && (
+        <p className="games-free">
+          <span aria-hidden="true">🎁 </span>
+          {t("games.free")}
+        </p>
+      )}
+      {playable.length > 1 && (
+        <button
+          type="button"
+          className="button games-surprise"
+          onClick={() => {
+            openRandomGame(playable);
+          }}
+        >
+          <span aria-hidden="true">🎲 </span>
+          {t("games.surprise")}
+        </button>
+      )}
+      {GAME_GROUPS.map(({ id, games }) => (
+        <section key={id} aria-labelledby={`games-${id}`}>
+          <h2 id={`games-${id}`} className="games-group">
+            {t(`games.group.${id}`)}
+          </h2>
+          <ul className="games-grid" aria-labelledby={`games-${id}`}>
+            {games.map((game) => (
+              <GameCard
+                key={game}
+                game={game}
+                access={accessTo(game)}
+                featured={featuredScore(game, scores)}
+              />
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }

@@ -1,0 +1,373 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { axe } from "vitest-axe";
+import { App } from "../src/App";
+import { loadGameScores } from "../src/storage/gameScoresStore";
+import { GAME_UNLOCK_KEY } from "../src/storage/gameUnlockStore";
+import { loadTriedGames, saveTriedGame } from "../src/storage/triedGamesStore";
+import { deleteAppDatabase } from "./factories";
+import {
+  FRAME_MS,
+  advance,
+  grantPlay,
+  playFrames,
+  reduceMotion,
+  seedOneWord,
+  startGame,
+  stubFrames,
+} from "./gameHelpers";
+
+afterEach(async () => {
+  vi.useRealTimers();
+  localStorage.clear();
+  await deleteAppDatabase();
+});
+
+async function openHub(language: "en" | "sv" = "en") {
+  window.location.hash = "#/games";
+  await seedOneWord(language);
+  render(<App />);
+  await screen.findByRole("heading", {
+    level: 1,
+    name: language === "sv" ? "Spel" : "Games",
+  });
+}
+
+/** Opens a game as its free try; `random` decides everything left to chance. */
+async function openGame(game: "tower" | "dragon" | "four", random = 0) {
+  stubFrames();
+  vi.spyOn(Math, "random").mockReturnValue(random);
+  window.location.hash = `#/games/${game}`;
+  await seedOneWord();
+  render(<App />);
+}
+
+describe("games page", () => {
+  it("NH-20: new games can be tried for free while the games are locked", async () => {
+    await openHub();
+
+    expect(screen.getAllByRole("link", { name: "Try it free" })).toHaveLength(
+      3,
+    );
+    expect(screen.getByText(/try each new game once for free/)).toBeVisible();
+    expect(screen.getByTestId("game-tower")).toHaveTextContent("New");
+    expect(screen.getByTestId("game-memory")).toHaveClass("game-card-locked");
+  });
+
+  it("NH-20: a tried game is locked like the others, and the notice leaves with the last one", async () => {
+    saveTriedGame("tower");
+    saveTriedGame("dragon");
+    saveTriedGame("four");
+    await openHub();
+
+    expect(screen.getByTestId("game-tower")).toHaveClass("game-card-locked");
+    expect(screen.queryByText(/once for free/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Surprise me!" })).toBeNull();
+  });
+
+  it("NH-20: groups the games by kind", async () => {
+    await openHub("sv");
+
+    for (const name of [
+      "Fart och fläng",
+      "Sikta och pricka",
+      "Klura och tänk",
+    ]) {
+      expect(screen.getByRole("list", { name })).toBeVisible();
+    }
+  });
+
+  it("NH-20: the surprise opens a game that can be played", async () => {
+    await openHub();
+    vi.spyOn(Math, "random").mockReturnValue(0.99);
+    await userEvent.click(screen.getByRole("button", { name: "Surprise me!" }));
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Four in a row" }),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Start" })).toBeVisible();
+  });
+});
+
+describe("free try", () => {
+  it("NH-20: uses up the try but never the earned play", async () => {
+    grantPlay();
+    await openGame("tower");
+    expect(await screen.findByText(/first try is free/)).toBeVisible();
+    await startGame();
+
+    expect(loadTriedGames()).toEqual(["tower"]);
+    expect(localStorage.getItem(GAME_UNLOCK_KEY)).not.toBeNull();
+  });
+
+  it("NH-20: afterwards the game needs an earned play", async () => {
+    saveTriedGame("tower");
+    await openGame("tower");
+    expect(
+      await screen.findByText("This game is locked right now."),
+    ).toBeVisible();
+  });
+});
+
+describe.each(["tower", "dragon", "four"] as const)("%s", (game) => {
+  it("FR-BP-11: has no accessibility violations before and while playing", async () => {
+    await openGame(game);
+    await screen.findByRole("button", { name: "Start" });
+    expect(await axe(document.body)).toHaveNoViolations();
+    await startGame();
+    vi.useRealTimers();
+    expect(await axe(document.body)).toHaveNoViolations();
+  });
+});
+
+describe("tower stack", () => {
+  /** Starts the game; the first frame only starts its clock. */
+  async function playTower() {
+    await openGame("tower");
+    await startGame();
+    playFrames(FRAME_MS);
+    return screen.getByRole("button", { name: "Drop the block" });
+  }
+
+  it("NH-20: a well-timed key press lands a perfect block", async () => {
+    const field = await playTower();
+    expect(field).toHaveFocus();
+
+    // The block swings in from the left and is over the tower after 0.9 s.
+    playFrames(900);
+    fireEvent.click(field);
+
+    expect(screen.getByText("Perfect! +20")).toBeVisible();
+    expect(screen.getByText("Floor 1 of 30")).toBeVisible();
+    playFrames(850);
+    fireEvent.click(field);
+    expect(screen.getByText("Perfect x2! +25")).toBeVisible();
+  });
+
+  it("NH-20: a tap drops one block, not two, and a held key none", async () => {
+    const field = await playTower();
+    playFrames(700);
+    fireEvent.pointerDown(field);
+    fireEvent.click(field, { detail: 1 });
+    expect(screen.getByText("Floor 1 of 30")).toBeVisible();
+    expect(screen.getByText("Score: 10")).toBeVisible();
+
+    expect(fireEvent.keyDown(field, { key: " ", repeat: true })).toBe(false);
+    expect(fireEvent.keyDown(field, { key: " " })).toBe(true);
+  });
+
+  it("NH-20: three misses end the game and the best result is saved", async () => {
+    const field = await playTower();
+    playFrames(900);
+    fireEvent.click(field);
+    for (let miss = 0; miss < 3; miss += 1) {
+      fireEvent.click(field);
+    }
+    expect(screen.getByText("Out of hearts!")).toBeVisible();
+    fireEvent.click(field);
+    advance(1600);
+
+    expect(
+      screen.getByRole("heading", { name: "Game over! Floors built: 1" }),
+    ).toHaveFocus();
+    expect(loadGameScores()).toEqual({ tower: 20 });
+  });
+
+  it("NH-20: reaching space wins three stars", async () => {
+    reduceMotion();
+    const field = await playTower();
+    for (let floor = 0; floor < 30; floor += 1) {
+      // 40 units to the middle at a constant 30 units a second.
+      playFrames(1350);
+      fireEvent.click(field);
+    }
+    expect(screen.getByText("You reached space!")).toBeVisible();
+    advance(1600);
+    expect(
+      screen.getByRole("heading", {
+        name: "You reached space with 30 floors!",
+      }),
+    ).toBeVisible();
+    expect(screen.getByRole("img", { name: "3 of 3 stars" })).toBeVisible();
+  });
+});
+
+describe("hungry dragon", () => {
+  async function playDragon() {
+    await openGame("dragon");
+    await startGame();
+    playFrames(FRAME_MS);
+    return screen.getByRole("application");
+  }
+
+  const headPosition = () =>
+    document.querySelector<HTMLElement>('[data-kind="head"]')?.style.transform;
+
+  it("NH-20: waits for the first direction, then eats its way to the treat", async () => {
+    const field = await playDragon();
+    expect(field).toHaveFocus();
+    expect(screen.getByText("Pick a direction!")).toBeVisible();
+    playFrames(3000);
+    expect(headPosition()).toContain("translate(600%, 600%)");
+
+    // The treat is in the top left corner: six up, six left.
+    fireEvent.keyDown(field, { key: "ArrowUp" });
+    playFrames(6 * 240);
+    fireEvent.keyDown(field, { key: "ArrowLeft" });
+    playFrames(6 * 240);
+
+    expect(screen.getByText("Treats: 1 of 30")).toBeVisible();
+    expect(screen.getByText("Score: 10")).toBeVisible();
+  });
+
+  it("NH-20: can be steered by swiping and with the arrow buttons", async () => {
+    const field = await playDragon();
+    // A finger that is not down does not steer.
+    fireEvent.pointerMove(field, { clientX: 0, clientY: 200 });
+    fireEvent.pointerDown(field, { clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(field, { clientX: 100, clientY: 110 });
+    expect(screen.getByText("Pick a direction!")).toBeVisible();
+    fireEvent.pointerMove(field, { clientX: 102, clientY: 130 });
+    playFrames(250);
+    expect(headPosition()).toMatch(/^translate\(600%, 6\d\d/);
+    fireEvent.pointerMove(field, { clientX: 140, clientY: 132 });
+    playFrames(500);
+    fireEvent.pointerUp(field);
+    expect(screen.queryByText("Pick a direction!")).toBeNull();
+
+    const column = () =>
+      Number(/translate\((\d+)/.exec(headPosition() ?? "")?.[1]);
+    expect(column()).toBeGreaterThan(600);
+    const before = headPosition();
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Up" }));
+    playFrames(500);
+    fireEvent.click(screen.getByRole("button", { name: "Left" }));
+    playFrames(1000);
+    expect(headPosition()).not.toBe(before);
+    expect(column()).toBeLessThan(700);
+  });
+
+  it("NH-20: with reduced motion it moves cell by cell", async () => {
+    reduceMotion();
+    const field = await playDragon();
+    fireEvent.keyDown(field, { key: "ArrowUp" });
+    for (let frame = 0; frame < 20; frame += 1) {
+      playFrames(FRAME_MS);
+      expect(headPosition()).toMatch(/^translate\(600%, \d00%\)/);
+    }
+  });
+
+  it("NH-20: gets faster with rocks, and the third crash ends the game", async () => {
+    const field = await playDragon();
+    const crash = () => {
+      fireEvent.keyDown(field, { key: "ArrowUp" });
+      playFrames(6 * 240);
+      fireEvent.keyDown(field, { key: "ArrowLeft" });
+      // Every treat lands in the top row, until a rock does too.
+      playFrames(30_000);
+    };
+    crash();
+    expect(screen.getByText("Ouch! Pick a direction!")).toBeVisible();
+    expect(screen.getByText("Lives: ❤️❤️")).toBeVisible();
+    crash();
+    crash();
+    expect(screen.getByText("Out of hearts!")).toBeVisible();
+    advance(1600);
+
+    expect(
+      screen.getByRole("heading", { name: /^Game over! Treats eaten: \d+/ }),
+    ).toHaveFocus();
+    expect(loadGameScores().dragon).toBeGreaterThan(0);
+  });
+});
+
+describe("four in a row", () => {
+  const column = (number: number) =>
+    screen.getByRole("button", {
+      name: new RegExp(`^Column ${String(number)}:`),
+    });
+
+  /** The player drops a disc and the rival answers; with `random` 0 it always picks column 4. */
+  function takeTurn(number: number) {
+    fireEvent.click(column(number));
+    advance(1000);
+  }
+
+  it("NH-20: the rival answers after thinking, and the columns tell who is where", async () => {
+    await openGame("four");
+    await startGame();
+    expect(column(4)).toHaveFocus();
+    expect(screen.getByText("Your turn! Pick a column.")).toBeVisible();
+
+    fireEvent.click(column(1));
+    expect(screen.getByText("Hmm, let me think…")).toBeVisible();
+    // Not the player's turn, so this must not count.
+    fireEvent.click(column(2));
+    expect(column(2)).toHaveAccessibleName("Column 2: empty");
+    advance(1000);
+
+    expect(screen.getByText("I picked column 4. Your turn!")).toBeVisible();
+    expect(column(1)).toHaveAccessibleName("Column 1: you");
+    expect(column(4)).toHaveAccessibleName("Column 4: Pyro");
+  });
+
+  it("NH-20: can be played with the arrow keys and the number keys", async () => {
+    await openGame("four");
+    await startGame();
+    fireEvent.keyDown(column(4), { key: "ArrowRight" });
+    expect(column(5)).toHaveFocus();
+    fireEvent.keyDown(column(5), { key: "ArrowLeft" });
+    expect(column(4)).toHaveFocus();
+
+    fireEvent.keyDown(column(4), { key: "7" });
+    expect(column(7)).toHaveFocus();
+    expect(column(7)).toHaveAccessibleName("Column 7: you");
+    fireEvent.keyDown(column(7), { key: "ArrowRight" });
+    expect(column(1)).toHaveFocus();
+  });
+
+  it("NH-20: the best of three rounds wins the match", async () => {
+    await openGame("four");
+    await startGame();
+    for (let turn = 0; turn < 4; turn += 1) {
+      takeTurn(1);
+    }
+    expect(screen.getByText("Wow, you got four in a row!")).toBeVisible();
+    expect(screen.getByText("You 1 – 0 Pyro")).toBeVisible();
+    expect(document.querySelectorAll('[data-win="true"]')).toHaveLength(4);
+    const next = screen.getByRole("button", { name: "Next round" });
+    expect(next).toHaveFocus();
+
+    // The rival begins the second round and gets its four first.
+    fireEvent.click(next);
+    advance(1000);
+    for (let turn = 0; turn < 3; turn += 1) {
+      takeTurn(1);
+    }
+    expect(screen.getByText("Ha, four in a row for me!")).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: "Next round" }));
+    for (let turn = 0; turn < 4; turn += 1) {
+      takeTurn(1);
+    }
+    advance(2400);
+    expect(
+      screen.getByRole("heading", { name: "You beat Pyro!" }),
+    ).toHaveFocus();
+    expect(screen.getByText("You 2 – 1 Pyro")).toBeVisible();
+    expect(loadGameScores()).toEqual({ four: 550 });
+  });
+
+  it("NH-20: the level can be chosen", async () => {
+    await openGame("four", 0.3);
+    fireEvent.click(await screen.findByRole("radio", { name: /Hard/ }));
+    await startGame();
+    // With this roll a careless rival would leave the column to the player.
+    for (let turn = 0; turn < 4; turn += 1) {
+      takeTurn(1);
+    }
+    expect(column(1)).toHaveAccessibleName(/Twinkle/);
+    expect(screen.queryByText("Wow, you got four in a row!")).toBeNull();
+  });
+});

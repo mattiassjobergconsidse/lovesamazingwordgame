@@ -382,7 +382,7 @@ Implement in this order. Each needs its own PR and must not break the "no backen
     3. **Pattern pads** (Simon): four colour pads light up and sound in a sequence and the user repeats it (4 keys or 4 big touch targets).
        - Three hearts: a mistake costs one and shows the same pattern again. Ten patterns win. The pattern gets faster; from 6 pads it gives double points.
        - Pads have the same colours in every theme and a shape each, so "blue" is always blue.
-         Bubble pop (a friendlier whack-a-mole) is a possible future addition, not part of NH-11.
+         More games are added by NH-20.
     - Every game starts with a 3-2-1 countdown, keeps its final picture for a moment, and ends with one to three stars, the best result and the mascot (`core/gameScore.ts`).
     - Best results are stored in `localStorage` (`lovesamazingwordgame.gameScores`, approved 2026-12-30): one per game, and one per Memory level (fewest moves). They are local only, not part of export/import, and removed by "Reset all data".
     - Game sounds are synthesised notes. They are on by default with a mute button in each game, stored in `localStorage` (`lovesamazingwordgame.gameMuted`) and independent of the answer sounds (NH-4).
@@ -505,6 +505,20 @@ Implement in this order. Each needs its own PR and must not break the "no backen
     - Done when: all areas above are reviewed, critical and high findings are fixed, the remaining ones have issues, and the summary of findings and fixes is added to the PR description.
 
 ```
+20. **More mini-games** (`NH-20`, decision 2027-01-02): seven more games, ten in total, each with its own way of playing. Everything in NH-11 applies to them too:
+    countdown, 1-3 minutes, stars, best result, sounds, touch and keyboard, a calm variant under `prefers-reduced-motion`, and pure `core/` logic.
+    - **Free first try**: every new game can be played once without an earned play, also while the games are locked. The free try is used before an earned play, so a play is never
+      wasted on it. Used tries are kept in `localStorage` (`lovesamazingwordgame.triedGames`, a list of game IDs), are not part of export/import, and are removed by "Reset all data".
+    - **Games page**: the games are grouped by kind ("Fast and furious", "Aim and timing", "Use your brain"), untried games are marked as new, and "Surprise me!" opens a random playable game.
+      All new games are open from the start; none has to be unlocked separately.
+    - **Round 1** (done):
+      1. **Tower stack**: drop a swinging block at the right moment (tap or space). What hangs over the edge is cut off. A perfect drop keeps the width and a streak of three or more makes the
+         block grow. Three hearts; 30 floors win. After a miss a narrow top is rebuilt wider, so one mistake does not ruin the game. The sky turns into space on the way up.
+      2. **Hungry dragon**: steer Drake to treats (arrow keys, swipe or arrow buttons on touch screens); the tail grows with each one. The edges wrap around. Every five treats it gets faster and a
+         rock appears. A golden apple is worth 50 points. Three hearts; the dragon waits for a direction after a crash. 30 treats win.
+      3. **Four in a row**: the best of three rounds against a random other mascot with three levels (search depth 1, 3 and 5; the weaker ones are sometimes careless). Arrow keys or keys 1-7.
+    - **Round 2** (planned): **Sky hop** (jump from cloud to cloud) and **Bubble pop** (aim, shoot and match three colours).
+    - **Round 3** (planned): **Ice slide** (sliding puzzles) and **Mini golf** (five holes).
 
 Common requirements for NH-13 to NH-17: each mode is its own PR; it appears in the mode picker, home mode cards and keyboard shortcut help (NH-6);
 it has an error boundary (FR-BP-2), translated labels in `sv`/`en`, friendly visuals (NH-8), tests linked to requirement IDs in

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GAME_SOUNDS, padSound } from "./gameSounds";
+import { GAME_SOUNDS, padSound, perfectSound } from "./gameSounds";
 import { PADS } from "./simonGame";
 
 describe("game sounds", () => {
@@ -20,5 +20,13 @@ describe("game sounds", () => {
       (pad) => GAME_SOUNDS[padSound(pad)].notes[0]?.frequency,
     );
     expect(new Set(notes).size).toBe(PADS.length);
+  });
+
+  it("NH-20: a streak of perfect blocks climbs, then stays at the top note", () => {
+    const pitches = [1, 2, 3, 4, 5, 6].map(
+      (streak) => GAME_SOUNDS[perfectSound(streak)].notes[0]?.frequency ?? 0,
+    );
+    expect(pitches).toEqual([...pitches].sort((a, b) => a - b));
+    expect(new Set(pitches).size).toBe(5);
   });
 });

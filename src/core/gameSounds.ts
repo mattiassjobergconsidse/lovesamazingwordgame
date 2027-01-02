@@ -56,6 +56,44 @@ export const GAME_SOUNDS = {
   match: { wave: "triangle", volume: 0.13, notes: run([659, 988], 0.09, 0.18) },
   mismatch: { wave: "sine", volume: 0.09, notes: run([330, 262], 0.1, 0.14) },
   oops: { wave: "triangle", volume: 0.13, notes: run([233, 175], 0.14, 0.24) },
+  drop: { wave: "triangle", volume: 0.13, notes: run([196, 165], 0.04, 0.1) },
+  "perfect-1": {
+    wave: "triangle",
+    volume: 0.13,
+    notes: run([523, 784], 0.06, 0.14),
+  },
+  "perfect-2": {
+    wave: "triangle",
+    volume: 0.13,
+    notes: run([587, 880], 0.06, 0.14),
+  },
+  "perfect-3": {
+    wave: "triangle",
+    volume: 0.13,
+    notes: run([659, 988], 0.06, 0.14),
+  },
+  "perfect-4": {
+    wave: "triangle",
+    volume: 0.13,
+    notes: run([784, 1175], 0.06, 0.14),
+  },
+  "perfect-5": {
+    wave: "triangle",
+    volume: 0.13,
+    notes: run([1047, 1319, 1568], 0.06, 0.16),
+  },
+  chomp: { wave: "square", volume: 0.05, notes: run([330, 494], 0.05, 0.07) },
+  level: {
+    wave: "square",
+    volume: 0.05,
+    notes: run([392, 523, 659], 0.08, 0.12),
+  },
+  disc: { wave: "sine", volume: 0.14, notes: run([294, 220], 0.05, 0.09) },
+  lose: {
+    wave: "triangle",
+    volume: 0.13,
+    notes: run([392, 330, 262], 0.15, 0.24),
+  },
   finish: {
     wave: "triangle",
     volume: 0.14,
@@ -76,6 +114,22 @@ const PAD_SOUNDS: Readonly<Record<Pad, GameSoundId>> = {
   2: "pad-2",
   3: "pad-3",
 };
+
+/** Perfect blocks in a row climb a scale, so a streak can be heard growing (NH-20). */
+export function perfectSound(streak: number): GameSoundId {
+  switch (streak) {
+    case 1:
+      return "perfect-1";
+    case 2:
+      return "perfect-2";
+    case 3:
+      return "perfect-3";
+    case 4:
+      return "perfect-4";
+    default:
+      return "perfect-5";
+  }
+}
 
 /** The note of a Simon pad; the four notes form a chord, so every pattern sounds nice. */
 export function padSound(pad: Pad): GameSoundId {

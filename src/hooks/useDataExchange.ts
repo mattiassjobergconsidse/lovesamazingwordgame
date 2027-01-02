@@ -17,6 +17,7 @@ import {
 import type { TrophyRecord } from "../core/trophyDefinitions";
 import { applyImportPlan, clearLibrary } from "../storage/exportImport";
 import { clearGameScores } from "../storage/gameScoresStore";
+import { clearTriedGames } from "../storage/triedGamesStore";
 import {
   downloadTextFile,
   MAX_IMPORT_FILE_BYTES,
@@ -267,6 +268,7 @@ export function useDataExchange(): DataExchange {
       return false;
     }
     clearGameScores();
+    clearTriedGames();
     updateSettings({ activeSetId: null });
     return true;
   }, [db, reload, reportStorageError, updateSettings]);

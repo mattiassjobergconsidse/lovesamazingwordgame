@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  GAME_GROUPS,
+  GAME_IDS,
+  gameAccess,
+  parseTriedGames,
   MIN_WORDS_FOR_UNLOCK,
   earnsGameUnlock,
   earnsGoalReward,
@@ -85,5 +89,40 @@ describe("earnsGoalReward", () => {
       false,
     );
     expect(earnsGoalReward({ ...reached, hasPendingPlay: true })).toBe(false);
+  });
+});
+
+describe("free tries", () => {
+  const play = { earnedAt: 1 };
+
+  it("NH-20: a new game is free once, whether or not a play is waiting", () => {
+    expect(gameAccess("tower", null, [])).toBe("free");
+    expect(gameAccess("tower", play, [])).toBe("free");
+    expect(gameAccess("tower", null, ["dragon"])).toBe("free");
+  });
+
+  it("NH-20: after the free try a game needs an earned play", () => {
+    expect(gameAccess("tower", null, ["tower"])).toBe("locked");
+    expect(gameAccess("tower", play, ["tower"])).toBe("earned");
+  });
+
+  it("NH-20: the first three games have no free try", () => {
+    for (const game of ["memory", "catch", "simon"] as const) {
+      expect(gameAccess(game, null, [])).toBe("locked");
+      expect(gameAccess(game, play, [])).toBe("earned");
+    }
+  });
+
+  it("NH-20: keeps only known games from storage", () => {
+    expect(parseTriedGames(["four", "chess", 3, "four"])).toEqual(["four"]);
+    expect(parseTriedGames({ four: true })).toEqual([]);
+    expect(parseTriedGames(null)).toEqual([]);
+  });
+});
+
+describe("GAME_GROUPS", () => {
+  it("NH-20: shows every game in exactly one group", () => {
+    const grouped = GAME_GROUPS.flatMap(({ games }) => games);
+    expect([...grouped].sort()).toEqual([...GAME_IDS].sort());
   });
 });

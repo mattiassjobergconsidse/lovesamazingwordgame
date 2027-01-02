@@ -2,14 +2,20 @@ import { describe, expect, it } from "vitest";
 import { NORMAL_CATCH } from "./catchGame";
 import {
   catchStars,
+  dragonStars,
+  fourStars,
   featuredScore,
   isNewGameBest,
   memoryScoreKey,
   memoryStars,
   parseGameScores,
   simonStars,
+  towerStars,
 } from "./gameScore";
+import { DRAGON_GOAL } from "./dragonGame";
+import { createFourGame } from "./fourGame";
 import { SIMON_MAX_ROUNDS } from "./simonGame";
+import { TOWER_GOAL } from "./towerGame";
 
 describe("isNewGameBest", () => {
   it("NH-11: more points win in Catch and Simon", () => {
@@ -17,6 +23,13 @@ describe("isNewGameBest", () => {
     expect(isNewGameBest("catch", 11, 10)).toBe(true);
     expect(isNewGameBest("simon", 10, 10)).toBe(false);
     expect(isNewGameBest("simon", 9, 10)).toBe(false);
+  });
+
+  it("NH-20: more points win in the newer games", () => {
+    for (const key of ["tower", "dragon", "four"] as const) {
+      expect(isNewGameBest(key, 11, 10)).toBe(true);
+      expect(isNewGameBest(key, 9, 10)).toBe(false);
+    }
   });
 
   it("NH-11: fewer moves win in Memory", () => {
@@ -74,5 +87,22 @@ describe("stars", () => {
     expect(memoryStars(18, "easy")).toBe(2);
     expect(memoryStars(19, "easy")).toBe(1);
     expect(memoryStars(20, "hard")).toBe(3);
+  });
+
+  it("NH-20: the newer games give three stars for the goal and two from half-way", () => {
+    expect(towerStars(0)).toBe(1);
+    expect(towerStars(TOWER_GOAL / 2)).toBe(2);
+    expect(towerStars(TOWER_GOAL)).toBe(3);
+    expect(dragonStars(DRAGON_GOAL / 2 - 1)).toBe(1);
+    expect(dragonStars(DRAGON_GOAL / 2)).toBe(2);
+    expect(dragonStars(DRAGON_GOAL)).toBe(3);
+  });
+
+  it("NH-20: Four in a Row gives stars for the match, or for a won round", () => {
+    const game = createFourGame("easy");
+    expect(fourStars({ ...game, playerWins: 2, rivalWins: 1 })).toBe(3);
+    expect(fourStars({ ...game, playerWins: 1, rivalWins: 2 })).toBe(2);
+    expect(fourStars({ ...game, playerWins: 0, rivalWins: 0 })).toBe(2);
+    expect(fourStars({ ...game, playerWins: 0, rivalWins: 2 })).toBe(1);
   });
 });

@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef } from "react";
 import type { ScoreKey, Stars } from "../../core/gameScore";
+import { useGameUnlock } from "../../hooks/useGameUnlock";
 import { useGameBest } from "../../hooks/useGameBest";
 import { useI18n, type MessageKey } from "../../i18n";
 import { routeToHash } from "../../router";
@@ -34,6 +35,8 @@ export function GameResult({
   const { t } = useI18n();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const { best, isNewBest } = useGameBest(scoreKey, value);
+  // A free try leaves an earned play untouched (NH-20).
+  const { unlock } = useGameUnlock();
   const celebrate = useEffectEvent(() => {
     play("finish");
   });
@@ -54,7 +57,9 @@ export function GameResult({
       {isNewBest && <p className="game-new-best">{t("game.result.newBest")}</p>}
       {best !== null && <p>{t(bestLabel, { best })}</p>}
       <Mascot mood="cheer" />
-      <p className="game-hint">{t("game.result.again")}</p>
+      <p className="game-hint">
+        {t(unlock === null ? "game.result.again" : "game.result.playLeft")}
+      </p>
       <a className="button" href={routeToHash({ name: "games" })}>
         {t("game.back")}
       </a>

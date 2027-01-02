@@ -1,0 +1,138 @@
+/* Tower stack (NH-20). */
+.tower-area {
+  position: relative;
+  overflow: hidden;
+  inline-size: 100%;
+  max-inline-size: clamp(15rem, (100svh - 18rem) * 5 / 6, 28rem);
+  aspect-ratio: 5 / 6;
+  padding: 0;
+  font: inherit;
+  /* The sky turns into space as the tower grows. */
+  background: linear-gradient(
+    color-mix(
+      in srgb,
+      var(--game-ink) calc(var(--height) * 100%),
+      var(--game-sky)
+    ),
+    color-mix(
+      in srgb,
+      var(--game-purple) calc(var(--height) * 75%),
+      var(--game-sky-light)
+    )
+  );
+  border: 3px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.tower-area > svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+/* Above the mascot, which celebrates on the top floor. */
+.tower-area > .game-banner {
+  inset-block-start: 10%;
+}
+.tower-stars {
+  position: absolute;
+  inset: 0;
+  opacity: calc(var(--height) * 1.4 - 0.4);
+  background:
+    radial-gradient(
+      circle at 20% 30%,
+      var(--game-white) 0 1.5px,
+      transparent 2px
+    ),
+    radial-gradient(
+      circle at 70% 60%,
+      var(--game-white) 0 2px,
+      transparent 2.5px
+    ),
+    radial-gradient(
+      circle at 45% 85%,
+      var(--game-yellow) 0 1.5px,
+      transparent 2px
+    );
+  background-size:
+    5rem 5rem,
+    7rem 7rem,
+    9rem 9rem;
+}
+.tower-camera {
+  transition: transform 350ms ease-out;
+}
+.tower-floor {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: tower-land 220ms ease-out;
+}
+.tower-blocks {
+  transform-origin: 50px 100px;
+}
+.tower-blocks[data-wobble="true"] {
+  animation: tower-wobble 450ms ease-in-out;
+}
+.tower-scrap {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tower-fall 900ms ease-in both;
+}
+.tower-flash {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tower-flash 600ms ease-out both;
+}
+.tower-winner {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: tower-hop 400ms ease-in-out infinite alternate;
+}
+
+@keyframes tower-land {
+  from {
+    transform: translateY(-5px);
+  }
+  70% {
+    transform: scaleY(0.85);
+  }
+}
+@keyframes tower-wobble {
+  25% {
+    transform: rotate(0.5deg);
+  }
+  60% {
+    transform: rotate(-0.4deg);
+  }
+}
+@keyframes tower-fall {
+  to {
+    opacity: 0;
+    transform: translateY(70px) rotate(70deg);
+  }
+}
+@keyframes tower-flash {
+  to {
+    opacity: 0;
+    transform: scale(1.25, 1.6);
+  }
+}
+@keyframes tower-hop {
+  to {
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tower-camera {
+    transition: none;
+  }
+}
+@media (max-height: 30rem) {
+  .tower-area {
+    max-inline-size: clamp(9rem, (100svh - 5rem) * 5 / 6, 28rem);
+  }
+}

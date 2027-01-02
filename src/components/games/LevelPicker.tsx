@@ -1,26 +1,24 @@
-import {
-  MEMORY_LAYOUTS,
-  MEMORY_LEVELS,
-  type MemoryLevel,
-} from "../../core/memoryGame";
+import { GAME_LEVELS, type GameLevel } from "../../core/gameLevel";
 import { useI18n } from "../../i18n";
 
 interface LevelPickerProps {
-  readonly level: MemoryLevel;
-  readonly onChange: (level: MemoryLevel) => void;
+  readonly level: GameLevel;
+  readonly onChange: (level: GameLevel) => void;
+  /** What a level means in this game, e.g. the number of cards. */
+  readonly describe: (level: GameLevel) => string;
 }
 
-/** Board size choice shown before a Memory game (NH-11). */
-export function LevelPicker({ level, onChange }: LevelPickerProps) {
+/** Difficulty choice shown before games that have levels (NH-11, NH-20). */
+export function LevelPicker({ level, onChange, describe }: LevelPickerProps) {
   const { t } = useI18n();
   return (
     <fieldset className="game-levels">
       <legend>{t("game.memory.level")}</legend>
-      {MEMORY_LEVELS.map((option) => (
+      {GAME_LEVELS.map((option) => (
         <label key={option} className="game-level">
           <input
             type="radio"
-            name="memory-level"
+            name="game-level"
             value={option}
             checked={option === level}
             onChange={() => {
@@ -29,11 +27,7 @@ export function LevelPicker({ level, onChange }: LevelPickerProps) {
           />
           <span>
             <strong>{t(`game.memory.level.${option}`)}</strong>{" "}
-            <small>
-              {t("game.memory.level.cards", {
-                cards: MEMORY_LAYOUTS[option].pairs * 2,
-              })}
-            </small>
+            <small>{describe(option)}</small>
           </span>
         </label>
       ))}
