@@ -1,7 +1,9 @@
+import { BUBBLE_BOARDS } from "./bubbleGame";
 import type { CatchConfig } from "./catchGame";
 import { DRAGON_GOAL } from "./dragonGame";
 import { matchResult, type FourState } from "./fourGame";
 import type { GameId } from "./gameUnlock";
+import { HOP_GOAL } from "./hopGame";
 import { MEMORY_LAYOUTS, MEMORY_LEVELS, type MemoryLevel } from "./memoryGame";
 import { SIMON_MAX_ROUNDS } from "./simonGame";
 import { TOWER_GOAL } from "./towerGame";
@@ -13,6 +15,8 @@ export const SCORE_KEYS = [
   "tower",
   "dragon",
   "four",
+  "hop",
+  "bubble",
   "memory-easy",
   "memory-medium",
   "memory-hard",
@@ -121,6 +125,19 @@ export function towerStars(floors: number): Stars {
 /** Stars for a Hungry Dragon game, by treats eaten. */
 export function dragonStars(eaten: number): Stars {
   return goalStars(eaten, DRAGON_GOAL);
+}
+
+/** Stars for a Sky Hop game, by height reached. */
+export function hopStars(height: number): Stars {
+  return goalStars(height, HOP_GOAL);
+}
+
+/** Stars for a Bubble Pop game: one more for the first emptied board and for the last. */
+export function bubbleStars(boards: number): Stars {
+  if (boards >= BUBBLE_BOARDS) {
+    return 3;
+  }
+  return boards > 0 ? 2 : 1;
 }
 
 /** Stars for a Four in a Row match: three for winning it, two for a tie or a won round. */

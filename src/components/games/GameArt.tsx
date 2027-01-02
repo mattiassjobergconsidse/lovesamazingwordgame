@@ -1,8 +1,11 @@
 import type { GameId } from "../../core/gameUnlock";
 import { useSettings } from "../../hooks/useSettings";
 import { MASCOT_IMAGES } from "../common/mascotImages";
+import { BubbleArt } from "./BubbleArt";
 import { CatchItemArt } from "./CatchItemArt";
 import { DRAGON_MASCOT } from "./dragonMascot";
+import { HopCloudArt } from "./HopCloudArt";
+import { HopStar } from "./HopStar";
 import { TowerFloor } from "./TowerFloor";
 import "./four.css";
 
@@ -53,6 +56,44 @@ export function GameArt({ game }: { readonly game: GameId }) {
           />
           <CatchItemArt kind="apple" />
         </>
+      )}
+      {game === "hop" && (
+        <svg className="game-art-scene" viewBox="0 0 100 60">
+          <HopCloudArt kind="cloud" x={22} y={46} width={28} />
+          <HopCloudArt kind="spring" x={54} y={36} width={24} />
+          <HopCloudArt kind="fragile" x={84} y={50} width={22} />
+          <HopStar x={80} y={14} />
+          <image
+            href={MASCOT_IMAGES[settings.mascot]}
+            x={42}
+            y={3}
+            width={24}
+            height={24}
+          />
+        </svg>
+      )}
+      {game === "bubble" && (
+        <svg className="game-art-scene" viewBox="0 0 100 60">
+          {([0, 1, 1, 2, 3] as const).map((shot, index) => (
+            <BubbleArt
+              key={index}
+              shot={shot}
+              x={18 + index * 16}
+              y={12}
+              r={8}
+            />
+          ))}
+          {([3, 1, 0, 2] as const).map((shot, index) => (
+            <BubbleArt
+              key={index}
+              shot={shot}
+              x={26 + index * 16}
+              y={26}
+              r={8}
+            />
+          ))}
+          <BubbleArt shot={1} x={50} y={50} r={8} />
+        </svg>
       )}
       {game === "four" && (
         <span className="game-art-discs">

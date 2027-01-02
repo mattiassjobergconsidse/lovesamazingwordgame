@@ -6,6 +6,8 @@ export const GAME_IDS = [
   "tower",
   "dragon",
   "four",
+  "hop",
+  "bubble",
 ] as const;
 
 /** Identifier of one mini-game. */
@@ -19,6 +21,8 @@ export const GAME_EMOJIS: Readonly<Record<GameId, string>> = {
   tower: "🏗️",
   dragon: "🐲",
   four: "🔴",
+  hop: "☁️",
+  bubble: "🫧",
 };
 
 /** One kind of game on the Games page. */
@@ -29,13 +33,19 @@ export const GAME_GROUPS: readonly {
   readonly id: GameGroupId;
   readonly games: readonly GameId[];
 }[] = [
-  { id: "action", games: ["catch", "dragon"] },
-  { id: "timing", games: ["tower"] },
+  { id: "action", games: ["catch", "dragon", "hop"] },
+  { id: "timing", games: ["tower", "bubble"] },
   { id: "thinking", games: ["memory", "simon", "four"] },
 ];
 
 /** Games that can be tried once without an earned play (NH-20). */
-const FREE_TRY_GAMES: readonly GameId[] = ["tower", "dragon", "four"];
+const FREE_TRY_GAMES: readonly GameId[] = [
+  "tower",
+  "dragon",
+  "four",
+  "hop",
+  "bubble",
+];
 
 /** How a game can be played now: as the free first try, with an earned play, or not at all. */
 export type GameAccess = "free" | "earned" | "locked";

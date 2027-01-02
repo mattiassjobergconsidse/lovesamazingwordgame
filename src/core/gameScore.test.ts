@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { NORMAL_CATCH } from "./catchGame";
 import {
+  bubbleStars,
   catchStars,
   dragonStars,
   fourStars,
+  hopStars,
   featuredScore,
   isNewGameBest,
   memoryScoreKey,
@@ -13,6 +15,8 @@ import {
   towerStars,
 } from "./gameScore";
 import { DRAGON_GOAL } from "./dragonGame";
+import { BUBBLE_BOARDS } from "./bubbleGame";
+import { HOP_GOAL } from "./hopGame";
 import { createFourGame } from "./fourGame";
 import { SIMON_MAX_ROUNDS } from "./simonGame";
 import { TOWER_GOAL } from "./towerGame";
@@ -26,7 +30,7 @@ describe("isNewGameBest", () => {
   });
 
   it("NH-20: more points win in the newer games", () => {
-    for (const key of ["tower", "dragon", "four"] as const) {
+    for (const key of ["tower", "dragon", "four", "hop", "bubble"] as const) {
       expect(isNewGameBest(key, 11, 10)).toBe(true);
       expect(isNewGameBest(key, 9, 10)).toBe(false);
     }
@@ -51,7 +55,7 @@ describe("parseGameScores", () => {
         simon: "9",
         "memory-easy": -1,
         "memory-hard": Number.NaN,
-        bubble: 5,
+        chess: 5,
       }),
     ).toEqual({ catch: 120 });
     expect(parseGameScores(null)).toEqual({});
@@ -96,6 +100,15 @@ describe("stars", () => {
     expect(dragonStars(DRAGON_GOAL / 2 - 1)).toBe(1);
     expect(dragonStars(DRAGON_GOAL / 2)).toBe(2);
     expect(dragonStars(DRAGON_GOAL)).toBe(3);
+    expect(hopStars(HOP_GOAL / 2 - 1)).toBe(1);
+    expect(hopStars(HOP_GOAL / 2)).toBe(2);
+    expect(hopStars(HOP_GOAL)).toBe(3);
+  });
+
+  it("NH-20: Bubble Pop gives stars for emptied boards", () => {
+    expect(bubbleStars(0)).toBe(1);
+    expect(bubbleStars(1)).toBe(2);
+    expect(bubbleStars(BUBBLE_BOARDS)).toBe(3);
   });
 
   it("NH-20: Four in a Row gives stars for the match, or for a won round", () => {

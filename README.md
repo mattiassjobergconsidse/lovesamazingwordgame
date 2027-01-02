@@ -12,7 +12,7 @@ Live: https://mattiassjobergconsidse.github.io/lovesamazingwordgame/
 - Ten training modes, easiest to hardest: flashcards, true or false, matching, quiz, word scramble, hangman, listening, speed round, writing and boss battle
 - Spaced repetition (Leitner) with a random direction per card (can be forced in settings), while words you type or spell are always in the language you are learning; an option to ignore accents when checking typed answers
 - Statistics per set, including the hardest words, and one-tap practice of your hardest words or the last session's mistakes
-- Unlockable mini-games: a perfect Writing, Multiple choice, Matching or Hangman session (all answers correct, at least 5 words), or reaching your daily goal, unlocks one play of Mascot memory, Catch it!, Pattern pads, Tower stack, Hungry dragon or Four in a row (the newer games have a free first try), with stars, best results and sounds
+- Unlockable mini-games: a perfect Writing, Multiple choice, Matching or Hangman session (all answers correct, at least 5 words), or reaching your daily goal, unlocks one play of Mascot memory, Catch it!, Pattern pads, Tower stack, Hungry dragon, Four in a row, Sky hop or Bubble pop (the newer games have a free first try), with stars, best results and sounds
 - Trophies for milestones (streaks, mastered words, perfect sessions, completing each mode), with progress towards each and a celebration when one unlocks
 - Twelve selectable mascots that react to your answers, streaks and trophies (can be turned off); the Boss Battle uses a mascot as the boss
 - Boss Battle: the words you got wrong become a boss with a health bar that you defeat by answering them correctly

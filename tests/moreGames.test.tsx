@@ -35,7 +35,10 @@ async function openHub(language: "en" | "sv" = "en") {
 }
 
 /** Opens a game as its free try; `random` decides everything left to chance. */
-async function openGame(game: "tower" | "dragon" | "four", random = 0) {
+async function openGame(
+  game: "tower" | "dragon" | "four" | "hop" | "bubble",
+  random = 0,
+) {
   stubFrames();
   vi.spyOn(Math, "random").mockReturnValue(random);
   window.location.hash = `#/games/${game}`;
@@ -48,7 +51,7 @@ describe("games page", () => {
     await openHub();
 
     expect(screen.getAllByRole("link", { name: "Try it free" })).toHaveLength(
-      3,
+      5,
     );
     expect(screen.getByText(/try each new game once for free/)).toBeVisible();
     expect(screen.getByTestId("game-tower")).toHaveTextContent("New");
@@ -56,9 +59,9 @@ describe("games page", () => {
   });
 
   it("NH-20: a tried game is locked like the others, and the notice leaves with the last one", async () => {
-    saveTriedGame("tower");
-    saveTriedGame("dragon");
-    saveTriedGame("four");
+    for (const game of ["tower", "dragon", "four", "hop", "bubble"] as const) {
+      saveTriedGame(game);
+    }
     await openHub();
 
     expect(screen.getByTestId("game-tower")).toHaveClass("game-card-locked");
@@ -84,7 +87,7 @@ describe("games page", () => {
     await userEvent.click(screen.getByRole("button", { name: "Surprise me!" }));
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Four in a row" }),
+      await screen.findByRole("heading", { level: 1, name: "Bubble pop" }),
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "Start" })).toBeVisible();
   });
@@ -110,16 +113,19 @@ describe("free try", () => {
   });
 });
 
-describe.each(["tower", "dragon", "four"] as const)("%s", (game) => {
-  it("FR-BP-11: has no accessibility violations before and while playing", async () => {
-    await openGame(game);
-    await screen.findByRole("button", { name: "Start" });
-    expect(await axe(document.body)).toHaveNoViolations();
-    await startGame();
-    vi.useRealTimers();
-    expect(await axe(document.body)).toHaveNoViolations();
-  });
-});
+describe.each(["tower", "dragon", "four", "hop", "bubble"] as const)(
+  "%s",
+  (game) => {
+    it("FR-BP-11: has no accessibility violations before and while playing", async () => {
+      await openGame(game);
+      await screen.findByRole("button", { name: "Start" });
+      expect(await axe(document.body)).toHaveNoViolations();
+      await startGame();
+      vi.useRealTimers();
+      expect(await axe(document.body)).toHaveNoViolations();
+    });
+  },
+);
 
 describe("tower stack", () => {
   /** Starts the game; the first frame only starts its clock. */
@@ -369,5 +375,229 @@ describe("four in a row", () => {
     }
     expect(column(1)).toHaveAccessibleName(/Twinkle/);
     expect(screen.queryByText("Wow, you got four in a row!")).toBeNull();
+  });
+});
+
+/** jsdom lays nothing out, so the field gets a size that makes one unit one pixel. */
+function giveSize(field: HTMLElement, width: number, height: number) {
+  vi.spyOn(field, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 0, width, height),
+  );
+}
+
+describe("sky hop", () => {
+  async function playHop() {
+    // 0.5 puts every cloud straight above the last one, with nothing on it.
+    await openGame("hop", 0.5);
+    await startGame();
+    playFrames(FRAME_MS);
+    const field = screen.getByRole("application");
+    giveSize(field, 100, 120);
+    return field;
+  }
+
+  const playerX = () => {
+    const place = document
+      .querySelector(".hop-player")
+      ?.parentElement?.getAttribute("transform");
+    return Number(/translate\(([-\d.]+)/.exec(place ?? "")?.[1]);
+  };
+
+  it("NH-20: bounces by itself from cloud to cloud", async () => {
+    const field = await playHop();
+    expect(field).toHaveFocus();
+    playFrames(5000);
+    const height = /Height: (\d+)\/2000 m/.exec(
+      field.parentElement?.textContent ?? "",
+    );
+    expect(Number(height?.[1])).toBeGreaterThan(80);
+    expect(screen.getByText("Lives: ❤️❤️❤️")).toBeVisible();
+  });
+
+  it("NH-20: a held arrow key steers until it is released", async () => {
+    const field = await playHop();
+    fireEvent.keyDown(field, { key: "ArrowLeft" });
+    playFrames(300);
+    expect(playerX()).toBeLessThan(45);
+    // Letting go of another key changes nothing.
+    fireEvent.keyUp(field, { key: "ArrowRight" });
+    const before = playerX();
+    playFrames(100);
+    expect(playerX()).toBeLessThan(before);
+    fireEvent.keyUp(field, { key: "ArrowLeft" });
+    playFrames(300);
+    const stopped = playerX();
+    playFrames(200);
+    expect(playerX()).toBeCloseTo(stopped);
+  });
+
+  it("NH-20: follows a mouse, and a finger only while it touches", async () => {
+    const field = await playHop();
+    fireEvent.pointerMove(field, { pointerType: "mouse", clientX: 80 });
+    playFrames(900);
+    expect(Math.abs(playerX() - 80)).toBeLessThan(4);
+
+    fireEvent.pointerMove(field, {
+      pointerType: "touch",
+      clientX: 20,
+      buttons: 0,
+    });
+    playFrames(200);
+    expect(playerX()).toBeGreaterThan(70);
+    fireEvent.pointerDown(field, { pointerType: "touch", clientX: 20 });
+    playFrames(200);
+    fireEvent.pointerUp(field, { pointerType: "touch" });
+    playFrames(400);
+    expect(playerX()).toBeLessThan(75);
+    expect(playerX()).toBeGreaterThan(30);
+  });
+
+  it("NH-20: three falls end the game", async () => {
+    const field = await playHop();
+    // Up a little first, so there is something to fall from.
+    playFrames(4000);
+    for (let fall = 0; fall < 3; fall += 1) {
+      fireEvent.pointerDown(field, { pointerType: "mouse", clientX: 3 });
+      let waited = 0;
+      const hearts = "❤️".repeat(3 - fall);
+      while (
+        screen.queryByText(`Lives: ${hearts}`) !== null &&
+        waited < 20_000
+      ) {
+        playFrames(500);
+        waited += 500;
+      }
+      if (fall === 0) {
+        expect(screen.getByText("Oops! Up you go again!")).toBeVisible();
+      }
+    }
+    expect(screen.getByText("Out of hearts!")).toBeVisible();
+    advance(1600);
+    expect(
+      screen.getByRole("heading", {
+        name: /^Game over! You got \d+ metres up/,
+      }),
+    ).toHaveFocus();
+    expect(loadGameScores().hop).toBeGreaterThan(50);
+  });
+
+  it("NH-20: reaching the moon wins three stars", async () => {
+    await playHop();
+    for (let waited = 0; waited < 400_000; waited += 10_000) {
+      if (screen.queryByText("You reached the moon!") !== null) {
+        break;
+      }
+      playFrames(10_000);
+    }
+    expect(screen.getByText("You reached the moon!")).toBeVisible();
+    advance(1600);
+    expect(screen.getByRole("img", { name: "3 of 3 stars" })).toBeVisible();
+  });
+});
+
+describe("bubble pop", () => {
+  async function playBubble(random: number) {
+    await openGame("bubble", random);
+    await startGame();
+    playFrames(FRAME_MS);
+    const field = screen.getByRole("application");
+    giveSize(field, 100, 130);
+    return field;
+  }
+
+  const cannon = () =>
+    [...document.querySelectorAll(".bubble-area g[transform*=rotate]")]
+      .map((part) =>
+        /translate\(50 119\) rotate\(([-\d.]+)\)/.exec(
+          part.getAttribute("transform") ?? "",
+        ),
+      )
+      .find((match) => match !== null)?.[1];
+
+  it("NH-20: one colour everywhere means one shot a board, and all three boards win", async () => {
+    const field = await playBubble(0);
+    expect(field).toHaveFocus();
+    fireEvent.keyDown(field, { key: " " });
+    expect(screen.getByText("Bubbles: 29")).toBeVisible();
+    playFrames(600);
+    expect(screen.getByText("Board 2 of 3")).toBeVisible();
+    expect(screen.getByText("Board empty! +18 bubbles")).toBeVisible();
+
+    fireEvent.keyDown(field, { key: "ArrowUp" });
+    playFrames(900);
+    fireEvent.keyDown(field, { key: "Enter" });
+    playFrames(600);
+    expect(screen.getByText("All boards empty!")).toBeVisible();
+    advance(1600);
+    expect(
+      screen.getByRole("heading", { name: "You emptied all 3 boards!" }),
+    ).toHaveFocus();
+    expect(screen.getByRole("img", { name: "3 of 3 stars" })).toBeVisible();
+  });
+
+  it("NH-20: the arrow keys turn the cannon while they are held", async () => {
+    const field = await playBubble(0);
+    fireEvent.keyDown(field, { key: "ArrowRight" });
+    fireEvent.keyDown(field, { key: "ArrowRight", repeat: true });
+    playFrames(500);
+    fireEvent.keyUp(field, { key: "ArrowRight" });
+    const turned = Number(cannon());
+    expect(turned).toBeGreaterThan(20);
+    playFrames(500);
+    expect(Number(cannon())).toBeCloseTo(turned);
+    // Other keys keep working in the browser.
+    expect(fireEvent.keyDown(field, { key: "Tab" })).toBe(true);
+  });
+
+  it("NH-20: the pointer aims, letting go shoots, and a tap by the cannon swaps", async () => {
+    const field = await playBubble(0);
+    fireEvent.pointerMove(field, { clientX: 100, clientY: 69 });
+    expect(Number(cannon())).toBeCloseTo(45);
+    fireEvent.pointerUp(field, { clientX: 72, clientY: 122 });
+    expect(screen.getByText("Bubbles: 30")).toBeVisible();
+    fireEvent.pointerDown(field, { clientX: 50, clientY: 20 });
+    fireEvent.pointerUp(field, { clientX: 50, clientY: 20 });
+    expect(screen.getByText("Bubbles: 29")).toBeVisible();
+    // The next one has to wait for this one to land.
+    fireEvent.pointerUp(field, { clientX: 50, clientY: 20 });
+    expect(screen.getByText("Bubbles: 29")).toBeVisible();
+  });
+
+  it("NH-20: the swap button and S change the loaded bubble and keep the focus on the field", async () => {
+    await openGame("bubble");
+    await startGame();
+    const colours = () =>
+      [...document.querySelectorAll(".bubble-area > svg > g")]
+        .slice(-2)
+        .map((bubble) => bubble.querySelector("circle")?.getAttribute("fill"));
+    const field = screen.getByRole("application");
+    fireEvent.click(screen.getByRole("button", { name: "Swap bubble" }));
+    expect(field).toHaveFocus();
+    fireEvent.keyDown(field, { key: "s" });
+    expect(colours()).toHaveLength(2);
+    expect(screen.getByText("Bubbles: 30")).toBeVisible();
+  });
+
+  it("NH-20: running out of bubbles ends the game", async () => {
+    const field = await playBubble(0.5);
+    // Colours that keep changing, always shot straight up.
+    let roll = 0;
+    vi.mocked(Math.random).mockImplementation(() => {
+      roll = (roll + 0.37) % 1;
+      return roll;
+    });
+    for (let shot = 0; shot < 90; shot += 1) {
+      if (screen.queryByText("Out of bubbles!") !== null) {
+        break;
+      }
+      fireEvent.keyDown(field, { key: " " });
+      playFrames(900);
+    }
+    expect(screen.getByText("Out of bubbles!")).toBeVisible();
+    advance(1600);
+    expect(
+      screen.getByRole("heading", { name: /^Game over! Boards emptied: \d/ }),
+    ).toHaveFocus();
+    expect(loadGameScores().bubble).toBeGreaterThan(0);
   });
 });

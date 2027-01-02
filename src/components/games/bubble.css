@@ -1,0 +1,91 @@
+/* Bubble pop (NH-20). */
+.bubble-area {
+  position: relative;
+  overflow: hidden;
+  inline-size: 100%;
+  max-inline-size: clamp(14rem, (100svh - 21rem) * 10 / 13, 30rem);
+  aspect-ratio: 10 / 13;
+  background: linear-gradient(
+    var(--game-ink),
+    color-mix(in srgb, var(--game-blue) 55%, var(--game-ink))
+  );
+  border: 3px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.bubble-area > svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.bubble-board {
+  animation: bubble-arrive 500ms var(--ease-bounce);
+}
+/* Under the bubbles and above the cannon, where nothing is hidden. */
+.bubble-praise {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 74%;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.game-chip[data-low="true"] {
+  border-color: var(--game-red);
+}
+.bubble-pop,
+.bubble-fall {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.bubble-pop {
+  animation: bubble-pop 300ms ease-out both;
+}
+.bubble-fall {
+  animation: bubble-fall 800ms ease-in both;
+}
+
+@keyframes bubble-arrive {
+  from {
+    transform: translateY(-60px);
+  }
+}
+@keyframes bubble-pop {
+  40% {
+    opacity: 1;
+    transform: scale(1.35);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+@keyframes bubble-fall {
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(110px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble-pop,
+  .bubble-fall {
+    opacity: 0.35;
+  }
+}
+@media (max-width: 40rem) {
+  .bubble-area {
+    max-inline-size: clamp(14rem, (100svh - 17rem) * 10 / 13, 30rem);
+  }
+}
+@media (max-height: 30rem) {
+  .bubble-area {
+    max-inline-size: clamp(9rem, (100svh - 8rem) * 10 / 13, 30rem);
+  }
+}

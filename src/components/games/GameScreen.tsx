@@ -9,12 +9,14 @@ import { useI18n } from "../../i18n";
 import { routeToHash } from "../../router";
 import { AppErrorBoundary } from "../common/AppErrorBoundary";
 import "../common/common.css";
+import { BubbleGame } from "./BubbleGame";
 import { CatchGame } from "./CatchGame";
 import { Countdown } from "./Countdown";
 import { DragonGame } from "./DragonGame";
 import { FourGame } from "./FourGame";
 import { GameArt } from "./GameArt";
 import type { GameProps } from "./gameProps";
+import { HopGame } from "./HopGame";
 import { LevelPicker } from "./LevelPicker";
 import { MemoryGame } from "./MemoryGame";
 import { SimonGame } from "./SimonGame";
@@ -42,6 +44,10 @@ function GameBody({ game, level, ...props }: GameBodyProps) {
       return <TowerGame {...props} />;
     case "dragon":
       return <DragonGame {...props} />;
+    case "hop":
+      return <HopGame {...props} />;
+    case "bubble":
+      return <BubbleGame {...props} />;
     case "four":
       return <FourGame level={level} {...props} />;
   }

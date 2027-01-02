@@ -1,0 +1,123 @@
+/* Sky hop (NH-20). */
+.hop-area {
+  --evening: clamp(0%, var(--height) * 160%, 100%);
+  position: relative;
+  overflow: hidden;
+  inline-size: 100%;
+  max-inline-size: clamp(15rem, (100svh - 18rem) * 5 / 6, 30rem);
+  aspect-ratio: 5 / 6;
+  /* The day turns into a sunset on the way up, and then into night. */
+  background: linear-gradient(
+    color-mix(in srgb, var(--game-purple) var(--evening), var(--game-sky)),
+    color-mix(in srgb, var(--game-orange) var(--evening), var(--game-sky-light))
+  );
+  border: 3px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  touch-action: none;
+  user-select: none;
+}
+.hop-area[data-hit="true"] {
+  animation: catch-shake 400ms linear 1;
+}
+.hop-area > svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.hop-area > .game-banner {
+  inset-block-start: 14%;
+  font-size: clamp(1.25rem, 6svh, 2rem);
+}
+.hop-night {
+  position: absolute;
+  inset: 0;
+  opacity: clamp(0, (var(--height) - 0.45) * 2.2, 1);
+  background:
+    radial-gradient(
+        circle at 20% 30%,
+        var(--game-white) 0 1.5px,
+        transparent 2px
+      )
+      0 0 / 5rem 5rem,
+    radial-gradient(
+        circle at 70% 60%,
+        var(--game-yellow) 0 2px,
+        transparent 2.5px
+      )
+      0 0 / 8rem 8rem,
+    linear-gradient(var(--game-ink), var(--game-purple));
+}
+.hop-player {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: hop-squash 260ms ease-out;
+}
+.hop-star,
+.hop-rocket {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.hop-rocket {
+  animation: hop-hover 500ms ease-in-out infinite alternate;
+}
+.hop-flame {
+  transform-box: fill-box;
+  transform-origin: top;
+  animation: hop-flame 90ms linear infinite alternate;
+}
+.hop-puff {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hop-puff 500ms ease-out both;
+}
+.hop-points {
+  font-weight: 900;
+  fill: var(--game-yellow);
+  stroke: var(--game-ink);
+  stroke-width: 1.6;
+  paint-order: stroke;
+  animation: hop-points 700ms ease-out both;
+}
+
+@keyframes hop-squash {
+  from {
+    transform: scale(1.25, 0.7);
+  }
+  60% {
+    transform: scale(0.92, 1.08);
+  }
+}
+@keyframes hop-hover {
+  to {
+    transform: translateY(-2px);
+  }
+}
+@keyframes hop-flame {
+  to {
+    transform: scaleY(0.65);
+  }
+}
+@keyframes hop-puff {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(1.5);
+  }
+}
+@keyframes hop-points {
+  to {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+
+@media (max-width: 40rem) {
+  .hop-area {
+    max-inline-size: clamp(15rem, (100svh - 15rem) * 5 / 6, 30rem);
+  }
+}
+@media (max-height: 30rem) {
+  .hop-area {
+    max-inline-size: clamp(9rem, (100svh - 5rem) * 5 / 6, 30rem);
+  }
+}

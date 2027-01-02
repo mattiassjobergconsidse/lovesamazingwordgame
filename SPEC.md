@@ -517,7 +517,11 @@ Implement in this order. Each needs its own PR and must not break the "no backen
       2. **Hungry dragon**: steer Drake to treats (arrow keys, swipe or arrow buttons on touch screens); the tail grows with each one. The edges wrap around. Every five treats it gets faster and a
          rock appears. A golden apple is worth 50 points. Three hearts; the dragon waits for a direction after a crash. 30 treats win.
       3. **Four in a row**: the best of three rounds against a random other mascot with three levels (search depth 1, 3 and 5; the weaker ones are sometimes careless). Arrow keys or keys 1-7.
-    - **Round 2** (planned): **Sky hop** (jump from cloud to cloud) and **Bubble pop** (aim, shoot and match three colours).
+    - **Round 2** (done 2027-01-02):
+      1. **Sky hop**: bounce from cloud to cloud up to the moon at 2000 m (arrow keys, mouse or finger; the keys can go out on one side and in on the other). Every cloud of the path can be
+         reached from the one below; breaking clouds only come on top of it. Springs, drifting clouds, stars (50 points) and rockets. Three hearts; after a fall a wide cloud catches the player.
+      2. **Bubble pop**: aim (mouse, finger or arrow keys) and shoot; three of a colour pop and what loses its hold falls down for extra points. Three boards, 30 bubbles and 18 more for each
+         emptied board; running out ends the game. Three pops in a row give a rainbow bubble. The loaded bubble can be swapped for the next one. Each colour has its own shape.
     - **Round 3** (planned): **Ice slide** (sliding puzzles) and **Mini golf** (five holes).
 
 Common requirements for NH-13 to NH-17: each mode is its own PR; it appears in the mode picker, home mode cards and keyboard shortcut help (NH-6);

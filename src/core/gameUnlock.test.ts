@@ -65,7 +65,7 @@ describe("unlock record", () => {
 
   it("NH-11: recognises game IDs", () => {
     expect(isGameId("memory")).toBe(true);
-    expect(isGameId("bubble")).toBe(false);
+    expect(isGameId("chess")).toBe(false);
   });
 });
 

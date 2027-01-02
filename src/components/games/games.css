@@ -159,10 +159,17 @@
   gap: 0;
   background: linear-gradient(var(--game-hill), var(--game-grass));
 }
+.game-art[data-game="hop"] {
+  background: linear-gradient(var(--game-blue), var(--game-pink));
+}
+.game-art[data-game="bubble"] {
+  background: linear-gradient(var(--game-ink), var(--game-purple));
+}
 .game-art[data-game="four"] {
   background: linear-gradient(var(--game-sky), var(--game-blue));
 }
-.game-art-tower {
+.game-art-tower,
+.game-art-scene {
   block-size: 100%;
 }
 .game-art-tail {

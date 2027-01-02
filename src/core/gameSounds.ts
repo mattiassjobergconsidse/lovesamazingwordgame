@@ -88,6 +88,19 @@ export const GAME_SOUNDS = {
     volume: 0.05,
     notes: run([392, 523, 659], 0.08, 0.12),
   },
+  hop: { wave: "sine", volume: 0.07, notes: run([392, 523], 0.04, 0.07) },
+  spring: {
+    wave: "triangle",
+    volume: 0.11,
+    notes: run([330, 494, 740, 988], 0.04, 0.09),
+  },
+  rocket: {
+    wave: "sawtooth",
+    volume: 0.05,
+    notes: run([165, 220, 294, 392, 523], 0.09, 0.16),
+  },
+  puff: { wave: "sine", volume: 0.09, notes: run([294, 196], 0.05, 0.09) },
+  shoot: { wave: "sine", volume: 0.08, notes: run([523, 698], 0.03, 0.05) },
   disc: { wave: "sine", volume: 0.14, notes: run([294, 220], 0.05, 0.09) },
   lose: {
     wave: "triangle",

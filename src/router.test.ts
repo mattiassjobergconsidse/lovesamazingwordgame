@@ -64,7 +64,7 @@ describe("parseRoute", () => {
     "#/stats/extra/more",
     "#/stats/extra",
     "#/settings/extra",
-    "#/games/bubble",
+    "#/games/chess",
     "#/games/memory/extra",
     "#/share",
     "#/share/abc/def",
