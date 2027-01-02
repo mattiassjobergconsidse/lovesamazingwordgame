@@ -522,7 +522,12 @@ Implement in this order. Each needs its own PR and must not break the "no backen
          reached from the one below; breaking clouds only come on top of it. Springs, drifting clouds, stars (50 points) and rockets. Three hearts; after a fall a wide cloud catches the player.
       2. **Bubble pop**: aim (mouse, finger or arrow keys) and shoot; three of a colour pop and what loses its hold falls down for extra points. Three boards, 30 bubbles and 18 more for each
          emptied board; running out ends the game. Three pops in a row give a rainbow bubble. The loaded bubble can be swapped for the next one. Each colour has its own shape.
-    - **Round 3** (planned): **Ice slide** (sliding puzzles) and **Mini golf** (five holes).
+    - **Round 3** (done 2027-01-02):
+      1. **Ice slide**: slide across a pond until something stops you and reach the igloo in as few moves as possible (arrow keys, swipe or arrow buttons). Six random puzzles whose shortest
+         solutions take 2 to 7 moves; a solver makes sure of that and gives the hints. From the third puzzle there are holes that send the player back to the start. Each puzzle has a fish on
+         the shortest way. A hint costs the bonus for the shortest way; starting over is always possible, and the moves still count.
+      2. **Mini golf**: five fixed holes (`core/golfCourse.ts`) with walls, a windmill, a pond, sand, bumpers, moving blocks and strips that push the ball. Pull back and let go, or use the
+         arrow keys and space. At most 7 strokes per hole; water costs the stroke. Fewer strokes give more points. Every hole can be finished within par, which a test checks.
 
 Common requirements for NH-13 to NH-17: each mode is its own PR; it appears in the mode picker, home mode cards and keyboard shortcut help (NH-6);
 it has an error boundary (FR-BP-2), translated labels in `sv`/`en`, friendly visuals (NH-8), tests linked to requirement IDs in

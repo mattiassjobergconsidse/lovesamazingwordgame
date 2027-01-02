@@ -101,6 +101,13 @@ export const GAME_SOUNDS = {
   },
   puff: { wave: "sine", volume: 0.09, notes: run([294, 196], 0.05, 0.09) },
   shoot: { wave: "sine", volume: 0.08, notes: run([523, 698], 0.03, 0.05) },
+  slide: {
+    wave: "sine",
+    volume: 0.06,
+    notes: run([880, 740, 622], 0.05, 0.08),
+  },
+  putt: { wave: "triangle", volume: 0.14, notes: run([698], 0, 0.07) },
+  tock: { wave: "triangle", volume: 0.07, notes: run([262], 0, 0.05) },
   disc: { wave: "sine", volume: 0.14, notes: run([294, 220], 0.05, 0.09) },
   lose: {
     wave: "triangle",

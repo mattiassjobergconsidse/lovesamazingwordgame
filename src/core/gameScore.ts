@@ -3,6 +3,7 @@ import type { CatchConfig } from "./catchGame";
 import { DRAGON_GOAL } from "./dragonGame";
 import { matchResult, type FourState } from "./fourGame";
 import type { GameId } from "./gameUnlock";
+import { COURSE_PAR } from "./golfGame";
 import { HOP_GOAL } from "./hopGame";
 import { MEMORY_LAYOUTS, MEMORY_LEVELS, type MemoryLevel } from "./memoryGame";
 import { SIMON_MAX_ROUNDS } from "./simonGame";
@@ -17,6 +18,8 @@ export const SCORE_KEYS = [
   "four",
   "hop",
   "bubble",
+  "ice",
+  "golf",
   "memory-easy",
   "memory-medium",
   "memory-hard",
@@ -138,6 +141,25 @@ export function bubbleStars(boards: number): Stars {
     return 3;
   }
   return boards > 0 ? 2 : 1;
+}
+
+/** Perfectly solved Ice Slide puzzles needed for two and for three stars. */
+const ICE_STARS = [2, 4] as const;
+
+/** Stars for an Ice Slide game, by puzzles solved in the fewest possible moves. */
+export function iceStars(perfect: number): Stars {
+  const [two, three] = ICE_STARS;
+  return perfect >= three ? 3 : perfect >= two ? 2 : 1;
+}
+
+/** Strokes over par that still give three and two stars. */
+const GOLF_STARS = [1, 8] as const;
+
+/** Stars for a Mini Golf game, by all strokes together. */
+export function golfStars(strokes: number): Stars {
+  const over = strokes - COURSE_PAR;
+  const [three, two] = GOLF_STARS;
+  return over <= three ? 3 : over <= two ? 2 : 1;
 }
 
 /** Stars for a Four in a Row match: three for winning it, two for a tie or a won round. */

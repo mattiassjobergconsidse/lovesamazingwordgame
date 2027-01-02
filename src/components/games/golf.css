@@ -1,0 +1,95 @@
+/* Mini golf (NH-20). */
+.golf-area {
+  position: relative;
+  overflow: hidden;
+  inline-size: 100%;
+  max-inline-size: clamp(14rem, (100svh - 18rem) * 10 / 13, 30rem);
+  aspect-ratio: 10 / 13;
+  /* Mown stripes. */
+  background: repeating-linear-gradient(
+    var(--game-grass) 0 10%,
+    color-mix(in srgb, var(--game-grass) 80%, var(--game-hill)) 10% 20%
+  );
+  border: 5px solid var(--game-brown);
+  border-radius: var(--radius-lg);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.golf-area:active {
+  cursor: grabbing;
+}
+.golf-area > svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.golf-area > .game-banner {
+  inset-block-start: 44%;
+  pointer-events: none;
+}
+.golf-flag {
+  transform-box: fill-box;
+  transform-origin: left;
+  animation: golf-wave 700ms ease-in-out infinite alternate;
+}
+.golf-duck {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: golf-swim 2.5s ease-in-out infinite alternate;
+}
+.golf-ball,
+.golf-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.golf-ball-in {
+  animation: golf-drop 300ms ease-in both;
+}
+.golf-ring {
+  animation: golf-ring 500ms ease-out both;
+}
+.golf-points {
+  font-weight: 900;
+  fill: var(--game-yellow);
+  stroke: var(--game-ink);
+  stroke-width: 1.8;
+  paint-order: stroke;
+}
+
+@keyframes golf-wave {
+  to {
+    transform: scaleX(0.75) skewY(6deg);
+  }
+}
+@keyframes golf-swim {
+  from {
+    transform: translateX(-7px);
+  }
+  to {
+    transform: translateX(7px);
+  }
+}
+@keyframes golf-drop {
+  to {
+    transform: scale(0.45);
+  }
+}
+@keyframes golf-ring {
+  to {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+@media (max-width: 40rem) {
+  .golf-area {
+    max-inline-size: clamp(14rem, (100svh - 14rem) * 10 / 13, 30rem);
+  }
+}
+@media (max-height: 30rem) {
+  .golf-area {
+    max-inline-size: clamp(9rem, (100svh - 5rem) * 10 / 13, 30rem);
+  }
+}

@@ -16,7 +16,9 @@ import { DragonGame } from "./DragonGame";
 import { FourGame } from "./FourGame";
 import { GameArt } from "./GameArt";
 import type { GameProps } from "./gameProps";
+import { GolfGame } from "./GolfGame";
 import { HopGame } from "./HopGame";
+import { IceGame } from "./IceGame";
 import { LevelPicker } from "./LevelPicker";
 import { MemoryGame } from "./MemoryGame";
 import { SimonGame } from "./SimonGame";
@@ -48,6 +50,10 @@ function GameBody({ game, level, ...props }: GameBodyProps) {
       return <HopGame {...props} />;
     case "bubble":
       return <BubbleGame {...props} />;
+    case "ice":
+      return <IceGame {...props} />;
+    case "golf":
+      return <GolfGame {...props} />;
     case "four":
       return <FourGame level={level} {...props} />;
   }

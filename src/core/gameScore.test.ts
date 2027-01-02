@@ -5,7 +5,9 @@ import {
   catchStars,
   dragonStars,
   fourStars,
+  golfStars,
   hopStars,
+  iceStars,
   featuredScore,
   isNewGameBest,
   memoryScoreKey,
@@ -16,6 +18,7 @@ import {
 } from "./gameScore";
 import { DRAGON_GOAL } from "./dragonGame";
 import { BUBBLE_BOARDS } from "./bubbleGame";
+import { COURSE_PAR } from "./golfGame";
 import { HOP_GOAL } from "./hopGame";
 import { createFourGame } from "./fourGame";
 import { SIMON_MAX_ROUNDS } from "./simonGame";
@@ -30,7 +33,15 @@ describe("isNewGameBest", () => {
   });
 
   it("NH-20: more points win in the newer games", () => {
-    for (const key of ["tower", "dragon", "four", "hop", "bubble"] as const) {
+    for (const key of [
+      "tower",
+      "dragon",
+      "four",
+      "hop",
+      "bubble",
+      "ice",
+      "golf",
+    ] as const) {
       expect(isNewGameBest(key, 11, 10)).toBe(true);
       expect(isNewGameBest(key, 9, 10)).toBe(false);
     }
@@ -109,6 +120,14 @@ describe("stars", () => {
     expect(bubbleStars(0)).toBe(1);
     expect(bubbleStars(1)).toBe(2);
     expect(bubbleStars(BUBBLE_BOARDS)).toBe(3);
+  });
+
+  it("NH-20: Ice Slide gives stars for perfect puzzles and Mini Golf for few strokes", () => {
+    expect([0, 1, 2, 3, 4, 6].map(iceStars)).toEqual([1, 1, 2, 2, 3, 3]);
+    expect(golfStars(COURSE_PAR - 3)).toBe(3);
+    expect(golfStars(COURSE_PAR + 1)).toBe(3);
+    expect(golfStars(COURSE_PAR + 2)).toBe(2);
+    expect(golfStars(COURSE_PAR + 9)).toBe(1);
   });
 
   it("NH-20: Four in a Row gives stars for the match, or for a won round", () => {

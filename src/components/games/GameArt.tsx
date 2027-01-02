@@ -4,8 +4,13 @@ import { MASCOT_IMAGES } from "../common/mascotImages";
 import { BubbleArt } from "./BubbleArt";
 import { CatchItemArt } from "./CatchItemArt";
 import { DRAGON_MASCOT } from "./dragonMascot";
+import { GolfFlag } from "./GolfFlag";
+import { GolfMillArt } from "./GolfMillArt";
 import { HopCloudArt } from "./HopCloudArt";
 import { HopStar } from "./HopStar";
+import { IceHole } from "./IceHole";
+import { IceIgloo } from "./IceIgloo";
+import { IceRock } from "./IceRock";
 import { TowerFloor } from "./TowerFloor";
 import "./four.css";
 
@@ -93,6 +98,36 @@ export function GameArt({ game }: { readonly game: GameId }) {
             />
           ))}
           <BubbleArt shot={1} x={50} y={50} r={8} />
+        </svg>
+      )}
+      {game === "ice" && (
+        <svg className="game-art-scene" viewBox="0 0 60 36">
+          <IceRock cell={{ x: 0.3, y: 2.2 }} />
+          <IceIgloo cell={{ x: 4.4, y: 1 }} />
+          <IceHole cell={{ x: 2.8, y: 2.4 }} />
+          <image
+            href={MASCOT_IMAGES[settings.mascot]}
+            x={14}
+            y={4}
+            width={18}
+            height={18}
+          />
+        </svg>
+      )}
+      {game === "golf" && (
+        <svg className="game-art-scene" viewBox="0 0 60 36">
+          <GolfFlag at={{ x: 46, y: 24 }} />
+          <GolfMillArt
+            mill={{ x: 28, y: 17, blade: 12, periodMs: 1 }}
+            machineMs={0.1}
+          />
+          <circle
+            cx="11"
+            cy="27"
+            r="3"
+            fill="var(--game-white)"
+            stroke="var(--game-ink)"
+          />
         </svg>
       )}
       {game === "four" && (

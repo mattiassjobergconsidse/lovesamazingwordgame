@@ -12,7 +12,7 @@ interface DragonPadProps {
   readonly onSteer: (direction: Direction) => void;
 }
 
-/** Four arrow buttons for touch screens, next to swiping (NH-20). */
+/** Four arrow buttons for touch screens, next to swiping; Ice Slide uses them too (NH-20). */
 export function DragonPad({ onSteer }: DragonPadProps) {
   const { t } = useI18n();
   return (

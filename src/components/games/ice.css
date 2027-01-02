@@ -1,0 +1,132 @@
+/* Ice slide (NH-20). */
+.ice-area {
+  position: relative;
+  overflow: hidden;
+  inline-size: 100%;
+  max-inline-size: clamp(15rem, 100svh - 24rem, 32rem);
+  aspect-ratio: 1;
+  /* Two glints across a faintly checked pond. */
+  background:
+    linear-gradient(
+      115deg,
+      transparent 22%,
+      color-mix(in srgb, var(--game-white) 55%, transparent) 22% 27%,
+      transparent 27% 31%,
+      color-mix(in srgb, var(--game-white) 40%, transparent) 31% 33%,
+      transparent 33%
+    ),
+    repeating-conic-gradient(
+        var(--game-sky-light) 0 25%,
+        color-mix(in srgb, var(--game-sky) 35%, var(--game-sky-light)) 0 50%
+      )
+      0 0 / 25% 25%;
+  border: 3px solid var(--game-blue);
+  border-radius: var(--radius-lg);
+  touch-action: none;
+  user-select: none;
+}
+.ice-area > svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.ice-puzzle {
+  animation: ice-arrive 400ms ease-out;
+}
+.ice-player {
+  transition-property: transform;
+  /* Ice hardly brakes: the slide keeps its speed until it hits something. */
+  transition-timing-function: cubic-bezier(0.3, 0.2, 0.8, 0.9);
+}
+.ice-mascot,
+.ice-fish,
+.ice-arrow {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.ice-mascot[data-state="solved"] {
+  animation: ice-hooray 300ms ease-in-out infinite alternate;
+}
+.ice-mascot[data-state="sunk"] {
+  animation: ice-sink 700ms ease-in both;
+}
+.ice-fish {
+  animation: ice-wiggle 500ms ease-in-out infinite alternate;
+}
+.ice-arrow {
+  animation: ice-point 400ms ease-in-out infinite alternate;
+}
+.ice-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+.ice-actions > .button {
+  min-block-size: var(--tap-size);
+}
+
+@keyframes ice-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes ice-hooray {
+  to {
+    transform: translateY(-2.5px) rotate(8deg);
+  }
+}
+@keyframes ice-sink {
+  to {
+    opacity: 0;
+    transform: scale(0.2) rotate(180deg);
+  }
+}
+@keyframes ice-wiggle {
+  from {
+    transform: rotate(-10deg);
+  }
+  to {
+    transform: rotate(10deg);
+  }
+}
+@keyframes ice-point {
+  to {
+    transform: translateY(-1.5px);
+  }
+}
+
+@media (pointer: coarse) {
+  .ice-play > .game-hint {
+    display: none;
+  }
+}
+@media (max-width: 40rem) {
+  .ice-area {
+    max-inline-size: clamp(15rem, 100svh - 22.5rem, 32rem);
+  }
+  .ice-play.game-play > .simon-status {
+    min-block-size: 1.8rem;
+    font-size: 1rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ice-player {
+    transition: none;
+  }
+}
+@media (max-height: 30rem) {
+  .ice-play {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: center;
+    justify-items: center;
+  }
+  .ice-play > :is(.game-hud, .simon-status) {
+    grid-column: 1 / -1;
+  }
+  .ice-area {
+    grid-row: span 3;
+    inline-size: clamp(9rem, 100svh - 7rem, 32rem);
+  }
+}

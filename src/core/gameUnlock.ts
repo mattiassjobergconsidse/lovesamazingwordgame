@@ -8,6 +8,8 @@ export const GAME_IDS = [
   "four",
   "hop",
   "bubble",
+  "ice",
+  "golf",
 ] as const;
 
 /** Identifier of one mini-game. */
@@ -23,6 +25,8 @@ export const GAME_EMOJIS: Readonly<Record<GameId, string>> = {
   four: "🔴",
   hop: "☁️",
   bubble: "🫧",
+  ice: "🐧",
+  golf: "⛳",
 };
 
 /** One kind of game on the Games page. */
@@ -34,8 +38,8 @@ export const GAME_GROUPS: readonly {
   readonly games: readonly GameId[];
 }[] = [
   { id: "action", games: ["catch", "dragon", "hop"] },
-  { id: "timing", games: ["tower", "bubble"] },
-  { id: "thinking", games: ["memory", "simon", "four"] },
+  { id: "timing", games: ["tower", "bubble", "golf"] },
+  { id: "thinking", games: ["memory", "simon", "four", "ice"] },
 ];
 
 /** Games that can be tried once without an earned play (NH-20). */
@@ -45,6 +49,8 @@ const FREE_TRY_GAMES: readonly GameId[] = [
   "four",
   "hop",
   "bubble",
+  "ice",
+  "golf",
 ];
 
 /** How a game can be played now: as the free first try, with an earned play, or not at all. */

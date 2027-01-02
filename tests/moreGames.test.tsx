@@ -3,6 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { App } from "../src/App";
+import {
+  NORMAL_GOLF,
+  createGolfGame,
+  hitBall,
+  tickGolf,
+} from "../src/core/golfGame";
 import { loadGameScores } from "../src/storage/gameScoresStore";
 import { GAME_UNLOCK_KEY } from "../src/storage/gameUnlockStore";
 import { loadTriedGames, saveTriedGame } from "../src/storage/triedGamesStore";
@@ -36,7 +42,7 @@ async function openHub(language: "en" | "sv" = "en") {
 
 /** Opens a game as its free try; `random` decides everything left to chance. */
 async function openGame(
-  game: "tower" | "dragon" | "four" | "hop" | "bubble",
+  game: "tower" | "dragon" | "four" | "hop" | "bubble" | "ice" | "golf",
   random = 0,
 ) {
   stubFrames();
@@ -51,7 +57,7 @@ describe("games page", () => {
     await openHub();
 
     expect(screen.getAllByRole("link", { name: "Try it free" })).toHaveLength(
-      5,
+      7,
     );
     expect(screen.getByText(/try each new game once for free/)).toBeVisible();
     expect(screen.getByTestId("game-tower")).toHaveTextContent("New");
@@ -59,7 +65,15 @@ describe("games page", () => {
   });
 
   it("NH-20: a tried game is locked like the others, and the notice leaves with the last one", async () => {
-    for (const game of ["tower", "dragon", "four", "hop", "bubble"] as const) {
+    for (const game of [
+      "tower",
+      "dragon",
+      "four",
+      "hop",
+      "bubble",
+      "ice",
+      "golf",
+    ] as const) {
       saveTriedGame(game);
     }
     await openHub();
@@ -87,7 +101,7 @@ describe("games page", () => {
     await userEvent.click(screen.getByRole("button", { name: "Surprise me!" }));
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Bubble pop" }),
+      await screen.findByRole("heading", { level: 1, name: "Mini golf" }),
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "Start" })).toBeVisible();
   });
@@ -113,19 +127,24 @@ describe("free try", () => {
   });
 });
 
-describe.each(["tower", "dragon", "four", "hop", "bubble"] as const)(
-  "%s",
-  (game) => {
-    it("FR-BP-11: has no accessibility violations before and while playing", async () => {
-      await openGame(game);
-      await screen.findByRole("button", { name: "Start" });
-      expect(await axe(document.body)).toHaveNoViolations();
-      await startGame();
-      vi.useRealTimers();
-      expect(await axe(document.body)).toHaveNoViolations();
-    });
-  },
-);
+describe.each([
+  "tower",
+  "dragon",
+  "four",
+  "hop",
+  "bubble",
+  "ice",
+  "golf",
+] as const)("%s", (game) => {
+  it("FR-BP-11: has no accessibility violations before and while playing", async () => {
+    await openGame(game);
+    await screen.findByRole("button", { name: "Start" });
+    expect(await axe(document.body)).toHaveNoViolations();
+    await startGame();
+    vi.useRealTimers();
+    expect(await axe(document.body)).toHaveNoViolations();
+  });
+});
 
 describe("tower stack", () => {
   /** Starts the game; the first frame only starts its clock. */
@@ -599,5 +618,219 @@ describe("bubble pop", () => {
       screen.getByRole("heading", { name: /^Game over! Boards emptied: \d/ }),
     ).toHaveFocus();
     expect(loadGameScores().bubble).toBeGreaterThan(0);
+  });
+});
+
+describe("ice slide", () => {
+  /** With `random` 0 no pond turns out well, so the simple one is used: right, then up. */
+  async function playIce() {
+    await openGame("ice");
+    await startGame();
+    return screen.getByRole("application");
+  }
+
+  const playerPlace = () =>
+    document.querySelector<HTMLElement>(".ice-player")?.style.transform;
+
+  it("NH-20: a slide goes on until something stops it, and picks up the fish", async () => {
+    const field = await playIce();
+    expect(field).toHaveFocus();
+    expect(screen.getByText("Moves: 0 (best: 2)")).toBeVisible();
+    fireEvent.keyDown(field, { key: "ArrowRight" });
+
+    expect(playerPlace()).toBe("translate(70px, 70px)");
+    expect(screen.getByText("Moves: 1 (best: 2)")).toBeVisible();
+    expect(document.querySelector(".ice-fish")).not.toBeNull();
+    advance(600);
+    expect(document.querySelector(".ice-fish")).toBeNull();
+    // Against the edge nothing happens.
+    fireEvent.keyDown(field, { key: "ArrowRight" });
+    expect(screen.getByText("Moves: 1 (best: 2)")).toBeVisible();
+  });
+
+  it("NH-20: the next move can be entered ahead, and the shortest way is praised", async () => {
+    const field = await playIce();
+    fireEvent.keyDown(field, { key: "ArrowRight" });
+    fireEvent.keyDown(field, { key: "ArrowUp" });
+    expect(screen.getByText("Moves: 1 (best: 2)")).toBeVisible();
+    advance(600);
+    expect(screen.getByText("Moves: 2 (best: 2)")).toBeVisible();
+    advance(600);
+    expect(screen.getByText("Perfect! No way is shorter!")).toBeVisible();
+    // Nothing moves while the igloo is celebrated.
+    fireEvent.keyDown(field, { key: "ArrowLeft" });
+    advance(1400);
+    expect(screen.getByText("Puzzle 2 of 6")).toBeVisible();
+    expect(screen.getByText("Moves: 0 (best: 2)")).toBeVisible();
+  });
+
+  it("NH-20: can be swiped and steered with buttons, and started over", async () => {
+    const field = await playIce();
+    fireEvent.pointerDown(field, { clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(field, { clientX: 100, clientY: 60 });
+    fireEvent.pointerUp(field);
+    advance(600);
+    expect(playerPlace()).toBe("translate(0px, 0px)");
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Right" }));
+    advance(600);
+    expect(playerPlace()).toBe("translate(20px, 0px)");
+
+    fireEvent.click(screen.getByRole("button", { name: "Start over" }));
+    expect(playerPlace()).toBe("translate(0px, 70px)");
+    expect(field).toHaveFocus();
+    fireEvent.keyDown(field, { key: "ArrowUp" });
+    advance(600);
+    fireEvent.keyDown(field, { key: "r" });
+    expect(playerPlace()).toBe("translate(0px, 70px)");
+  });
+
+  it("NH-20: hints lead through all six puzzles to the result", async () => {
+    const field = await playIce();
+    fireEvent.click(screen.getByRole("button", { name: "Hint" }));
+    expect(screen.getByText("Try sliding right!")).toBeVisible();
+    for (let puzzle = 1; puzzle <= 6; puzzle += 1) {
+      expect(screen.getByText(`Puzzle ${String(puzzle)} of 6`)).toBeVisible();
+      fireEvent.keyDown(field, { key: "h" });
+      fireEvent.keyDown(field, { key: "ArrowRight" });
+      advance(600);
+      fireEvent.keyDown(field, { key: "h" });
+      expect(screen.getByText("Try sliding up!")).toBeVisible();
+      fireEvent.keyDown(field, { key: "ArrowUp" });
+      advance(600);
+      expect(screen.getByText("You made it!")).toBeVisible();
+      advance(1400);
+    }
+    expect(
+      screen.getByRole("heading", { name: "You solved all 6 puzzles!" }),
+    ).toHaveFocus();
+    expect(screen.getByText(/0 perfect puzzles, 6 fish/)).toBeVisible();
+    expect(loadGameScores()).toEqual({ ice: 6 * 150 });
+  });
+});
+
+describe("mini golf", () => {
+  async function playGolf() {
+    await openGame("golf");
+    await startGame();
+    playFrames(FRAME_MS);
+    const field = screen.getByRole("application");
+    giveSize(field, 100, 130);
+    // jsdom has no pointer capture.
+    field.setPointerCapture = vi.fn();
+    return field;
+  }
+
+  const ball = () => {
+    const circle = document.querySelector(".golf-ball");
+    return {
+      x: Number(circle?.getAttribute("cx")),
+      y: Number(circle?.getAttribute("cy")),
+    };
+  };
+
+  it("NH-20: pulling back and letting go hits the ball the other way", async () => {
+    const field = await playGolf();
+    expect(field).toHaveFocus();
+    expect(screen.getByText("Hole 1/5, par 2")).toBeVisible();
+    fireEvent.pointerDown(field, { clientX: 50, clientY: 90 });
+    fireEvent.pointerMove(field, { clientX: 30, clientY: 110 });
+    expect(
+      screen.getByText("Power 63 percent, 45 degrees"),
+    ).toBeInTheDocument();
+    fireEvent.pointerUp(field, { clientX: 30, clientY: 110 });
+    playFrames(200);
+
+    expect(ball().x).toBeGreaterThan(55);
+    expect(ball().y).toBeLessThan(110);
+    expect(screen.getByText("Strokes: 1/7")).toBeVisible();
+    // A second stroke has to wait until the ball lies still.
+    fireEvent.keyDown(field, { key: " " });
+    expect(screen.getByText("Strokes: 1/7")).toBeVisible();
+    playFrames(6000);
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(screen.getByText("Strokes: 2/7")).toBeVisible();
+  });
+
+  it("NH-20: a tap, a cancelled pull and a mouse passing by do not hit", async () => {
+    const field = await playGolf();
+    fireEvent.pointerMove(field, { clientX: 10, clientY: 10 });
+    fireEvent.pointerDown(field, { clientX: 50, clientY: 90 });
+    fireEvent.pointerUp(field, { clientX: 51, clientY: 91 });
+    fireEvent.pointerDown(field, { clientX: 50, clientY: 90 });
+    fireEvent.pointerCancel(field);
+    fireEvent.pointerUp(field, { clientX: 20, clientY: 120 });
+    expect(screen.getByText("Strokes: 0/7")).toBeVisible();
+  });
+
+  it("NH-20: the arrow keys choose direction and power", async () => {
+    const field = await playGolf();
+    fireEvent.keyDown(field, { key: "ArrowRight" });
+    fireEvent.keyDown(field, { key: "ArrowRight" });
+    fireEvent.keyDown(field, { key: "ArrowLeft" });
+    fireEvent.keyDown(field, { key: "ArrowUp" });
+    fireEvent.keyDown(field, { key: "ArrowUp" });
+    fireEvent.keyDown(field, { key: "ArrowDown" });
+    expect(screen.getByText("Power 55 percent, 3 degrees")).toBeInTheDocument();
+    expect(fireEvent.keyDown(field, { key: "Tab" })).toBe(true);
+  });
+
+  /** Tries strokes on the first hole until one goes straight in. */
+  function findAce() {
+    for (let angle = -1; angle <= 1; angle += 0.01) {
+      for (let power = 0.4; power <= 1; power += 0.05) {
+        let state = hitBall(createGolfGame(), angle, power);
+        while (state.status === "rolling") {
+          state = tickGolf(state, FRAME_MS, NORMAL_GOLF);
+        }
+        if (state.card.length > 0) {
+          return { angle, power };
+        }
+      }
+    }
+    throw new Error("no hole in one found");
+  }
+
+  it("NH-20: a hole in one is celebrated, and the next hole follows", async () => {
+    const field = await playGolf();
+    const { angle, power } = findAce();
+    fireEvent.pointerDown(field, { clientX: 50, clientY: 60 });
+    fireEvent.pointerUp(field, {
+      clientX: 50 - Math.sin(angle) * power * 45,
+      clientY: 60 + Math.cos(angle) * power * 45,
+    });
+    for (let waited = 0; waited < 9000; waited += FRAME_MS) {
+      if (screen.queryByText("Hole in one!") !== null) {
+        break;
+      }
+      playFrames(FRAME_MS);
+    }
+    expect(screen.getByText("Hole in one!")).toBeVisible();
+    expect(screen.getByText("+300")).toBeInTheDocument();
+    expect(screen.getByText("Score: 300")).toBeVisible();
+    playFrames(1600);
+    expect(screen.getByText("Hole 2/5, par 2")).toBeVisible();
+  });
+
+  it("NH-20: after seven strokes the game goes on, and five holes end the round", async () => {
+    const field = await playGolf();
+    for (let hole = 1; hole <= 5; hole += 1) {
+      for (let stroke = 0; stroke < 7; stroke += 1) {
+        // Straight down into the edge behind the tee, where there is no cup.
+        fireEvent.pointerDown(field, { clientX: 50, clientY: 90 });
+        fireEvent.pointerUp(field, { clientX: 50, clientY: 80 });
+        playFrames(3000);
+      }
+      if (hole < 5) {
+        expect(
+          screen.getByText(new RegExp(`^Hole ${String(hole + 1)}/5`)),
+        ).toBeVisible();
+      }
+    }
+    expect(
+      screen.getByRole("heading", { name: "Round finished in 35 strokes!" }),
+    ).toHaveFocus();
+    expect(screen.getByRole("img", { name: "1 of 3 stars" })).toBeVisible();
+    // No points, so there is no best result to save.
+    expect(loadGameScores()).toEqual({});
   });
 });

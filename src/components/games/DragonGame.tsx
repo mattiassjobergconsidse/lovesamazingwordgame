@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type PointerEvent,
-} from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { FRUITS } from "../../core/catchGame";
 import {
   DRAGON_GOAL,
@@ -24,6 +18,7 @@ import { dragonStars } from "../../core/gameScore";
 import type { GameSoundId } from "../../core/gameSounds";
 import { useAnimationFrame } from "../../hooks/useAnimationFrame";
 import { useDelayedFlag } from "../../hooks/useDelayedFlag";
+import { useSwipe } from "../../hooks/useSwipe";
 import { useI18n } from "../../i18n";
 import { MASCOT_IMAGES } from "../common/mascotImages";
 import { CatchItemArt } from "./CatchItemArt";
@@ -35,9 +30,6 @@ import type { GameProps } from "./gameProps";
 import "./dragon.css";
 
 const FINALE_MS = 1600;
-/** How far a finger has to move to count as a swipe. */
-const SWIPE_PX = 22;
-
 const KEY_DIRECTIONS: Readonly<Record<string, Direction>> = {
   ArrowUp: "up",
   ArrowDown: "down",
@@ -54,17 +46,6 @@ const EFFECT_SOUNDS: Readonly<Record<DragonEffectKind, GameSoundId>> = {
 
 const rng = () => Math.random();
 
-/** Direction of a finger movement, `null` while it is too short to tell. */
-function swipeDirection(dx: number, dy: number): Direction | null {
-  if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE_PX) {
-    return null;
-  }
-  if (Math.abs(dx) > Math.abs(dy)) {
-    return dx > 0 ? "right" : "left";
-  }
-  return dy > 0 ? "down" : "up";
-}
-
 /** The body gets thinner towards the tip of the tail. */
 function segmentScale(index: number, length: number): number {
   return 1.35 - 0.6 * (index / length);
@@ -77,9 +58,6 @@ export function DragonGame({ reducedMotion, play }: GameProps) {
   const [state, setState] = useState(() => createDragonGame(rng));
   // The loop's own copy: several frames and key presses can pass between two renders.
   const latest = useRef(state);
-  const swipeStart = useRef<{ readonly x: number; readonly y: number } | null>(
-    null,
-  );
   const areaRef = useRef<HTMLDivElement>(null);
   const { status, body, previousBody } = state;
   const finished = status === "over" || status === "won";
@@ -116,25 +94,7 @@ export function DragonGame({ reducedMotion, play }: GameProps) {
     }
   };
 
-  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    const start = swipeStart.current;
-    if (start === null) {
-      return;
-    }
-    const direction = swipeDirection(
-      event.clientX - start.x,
-      event.clientY - start.y,
-    );
-    if (direction !== null) {
-      // Starting over here lets one long movement turn several corners.
-      swipeStart.current = { x: event.clientX, y: event.clientY };
-      steer(direction);
-    }
-  };
-
-  const endSwipe = () => {
-    swipeStart.current = null;
-  };
+  const swipe = useSwipe(steer);
 
   if (showResult) {
     return (
@@ -191,13 +151,7 @@ export function DragonGame({ reducedMotion, play }: GameProps) {
         aria-describedby="dragon-help"
         data-hit={state.effects.some(({ kind }) => kind === "crash")}
         onKeyDown={onKeyDown}
-        onPointerDown={(event) => {
-          swipeStart.current = { x: event.clientX, y: event.clientY };
-        }}
-        onPointerMove={onPointerMove}
-        onPointerUp={endSwipe}
-        onPointerCancel={endSwipe}
-        onPointerLeave={endSwipe}
+        {...swipe}
       >
         {state.rocks.map((rock) => (
           <DragonPiece
